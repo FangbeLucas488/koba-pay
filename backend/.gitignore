@@ -1,0 +1,4 @@
+# Keeps local database credentials and developer-specific overrides out of version control.
+.env
+# Keeps Maven-generated classes and reports out of the source tree.
+target/

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Keeps the build descriptor readable while explaining each dependency and build choice. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Uses Maven's current project model so standard Spring Boot plugins can process this build. -->
+    <modelVersion>4.0.0</modelVersion>
+    <!-- Keeps generated artifacts under the Koba-Pay organization namespace. -->
+    <groupId>com.kobapay</groupId>
+    <!-- Gives the backend artifact a stable name for local builds and future packaging. -->
+    <artifactId>koba-pay</artifactId>
+    <!-- Starts the foundation at the first application version before feature releases are cut. -->
+    <version>1.0.0-SNAPSHOT</version>
+    <!-- Inherits curated plugin and dependency versions compatible with Spring Boot 3.5. -->
+    <parent>
+        <!-- Selects the official Spring Boot dependency and plugin management. -->
+        <groupId>org.springframework.boot</groupId>
+        <!-- Supplies Spring's standard parent build configuration. -->
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <!-- Retains the Spring Boot line already used by the working application. -->
+        <version>3.5.16</version>
+        <!-- Resolves the parent from Maven Central instead of a local relative POM. -->
+        <relativePath/>
+    </parent>
+    <!-- Sets the language baseline used by Maven's compiler through Spring Boot's parent. -->
+    <properties>
+        <!-- Matches the required production JDK and language features. -->
+        <java.version>21</java.version>
+        <!-- Documents UTF-8 as the source and resource encoding across developer machines. -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+    <!-- Includes only web, persistence, validation, database, API docs, and test foundations. -->
+    <dependencies>
+        <!-- Supplies the embedded server and Spring MVC needed for the future REST adapters. -->
+        <dependency>
+            <!-- Resolves the starter from Spring Boot's managed dependency set. -->
+            <groupId>org.springframework.boot</groupId>
+            <!-- Provides REST, JSON, and embedded Tomcat support without extra libraries. -->
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- Provides Jakarta Bean Validation for the request boundaries added in later steps. -->
+        <dependency>
+            <!-- Uses Spring Boot's dependency management for validation integration. -->
+            <groupId>org.springframework.boot</groupId>
+            <!-- Adds Bean Validation APIs and the Hibernate Validator implementation. -->
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <!-- Provides JPA repositories and Hibernate while keeping storage behind a module boundary. -->
+        <dependency>
+            <!-- Uses Spring Boot's dependency management for persistence libraries. -->
+            <groupId>org.springframework.boot</groupId>
+            <!-- Adds Spring Data JPA and Hibernate for PostgreSQL persistence. -->
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <!-- Supplies the JDBC driver only at runtime because application code uses JPA abstractions. -->
+        <dependency>
+            <!-- Resolves the driver from the official PostgreSQL Java driver group. -->
+            <groupId>org.postgresql</groupId>
+            <!-- Lets Hibernate connect to the configured PostgreSQL database. -->
+            <artifactId>postgresql</artifactId>
+            <!-- Avoids making a runtime-only driver part of the compile-time API. -->
+            <scope>runtime</scope>
+        </dependency>
+        <!-- Generates OpenAPI JSON and a local Swagger UI without hand-written API endpoints. -->
+        <dependency>
+            <!-- Resolves the Spring MVC integration maintained by springdoc. -->
+            <groupId>org.springdoc</groupId>
+            <!-- Adds OpenAPI discovery and the Swagger UI for Spring MVC applications. -->
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <!-- Pins the existing Boot 3-compatible springdoc release used by this repository. -->
+            <version>2.8.13</version>
+        </dependency>
+        <!-- Keeps the Bloc 1 JUnit, Mockito, and Spring Boot test tools available for later tests. -->
+        <dependency>
+            <!-- Uses Spring Boot's managed testing libraries to prevent version drift. -->
+            <groupId>org.springframework.boot</groupId>
+            <!-- Adds JUnit Jupiter, Mockito, and Spring Test only to test runtime and compilation. -->
+            <artifactId>spring-boot-starter-test</artifactId>
+            <!-- Prevents test utilities from becoming production dependencies. -->
+            <scope>test</scope>
+        </dependency>
+        <!-- Supplies a disposable relational database for integration tests without Docker. -->
+        <dependency>
+            <!-- Resolves the in-memory database from its maintained group. -->
+            <groupId>com.h2database</groupId>
+            <!-- Provides PostgreSQL-mode SQL semantics only on the test classpath. -->
+            <artifactId>h2</artifactId>
+            <!-- Keeps H2 unavailable to the production runtime. -->
+            <scope>test</scope>
+        </dependency>    </dependencies>
+    <!-- Configures the executable Spring Boot packaging task used by local development. -->
+    <build>
+        <!-- Declares Maven goals that package or run this application. -->
+        <plugins>
+            <!-- Lets Maven create and launch the Spring Boot application artifact. -->
+            <plugin>
+                <!-- Uses Spring's managed plugin version to match the Boot parent. -->
+                <groupId>org.springframework.boot</groupId>
+                <!-- Adds the run and repackage goals for the modular monolith. -->
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
