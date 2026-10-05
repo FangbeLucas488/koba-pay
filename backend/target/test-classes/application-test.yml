@@ -1,0 +1,31 @@
+# Replaces PostgreSQL with an isolated in-memory PostgreSQL-compatible database for tests.
+spring:
+  # Configures an isolated database so API integration tests never depend on Docker.
+  datasource:
+    # Uses H2 in PostgreSQL compatibility mode and keeps it alive for the test context.
+    url: jdbc:h2:mem:kobapay-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    # Selects H2's JDBC driver only in the test profile.
+    driver-class-name: org.h2.Driver
+    # Uses H2's default test account.
+    username: sa
+    # Uses an empty password for the isolated in-memory database.
+    password:
+  # Creates a disposable schema from the JPA entity mappings.
+  jpa:
+    hibernate:
+      # Rebuilds the in-memory schema for every test application context.
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        # Matches the actual in-memory test database instead of production PostgreSQL.
+        dialect: org.hibernate.dialect.H2Dialect
+  # Disables script initialization because Hibernate owns the test schema.
+  sql:
+    init:
+      mode: never
+
+# Keeps test output readable while preserving diagnostics for application code.
+logging:
+  level:
+    com.kobapay: INFO
+    org.hibernate.SQL: WARN
