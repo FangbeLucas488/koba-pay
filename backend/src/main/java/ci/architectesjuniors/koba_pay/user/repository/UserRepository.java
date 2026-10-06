@@ -1,0 +1,11 @@
+package ci.architectesjuniors.koba_pay.user.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import ci.architectesjuniors.koba_pay.user.entity.UserEntity;
+
+public interface UserRepository extends JpaRepository<UserEntity, Long> {
+    boolean existsByPhoneNumber(String phoneNumber);
+
+    boolean existsByEmail(String email);
+}

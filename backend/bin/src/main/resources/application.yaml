@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: koba-pay
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  config:
+    import: "optional:file:.env[.properties]" # charge le .env s'il existe
+  datasource:
+    url: "jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:db_koba_pay}"
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false # évite les requêtes lazy dans la couche web
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC

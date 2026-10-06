@@ -1,0 +1,14 @@
+server:
+  port: 8082
+
+spring:
+  datasource:
+    username: ${POSTGRES_USER:kobapay_admin} # valeurs par défaut : local uniquement
+    password: ${POSTGRES_PASSWORD:admin}
+  jpa:
+    hibernate:
+      ddl-auto: update # crée/met à jour les tables automatiquement
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
