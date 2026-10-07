@@ -15,3 +15,22 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  data:
+    web:
+      pageable:
+        max-page-size: 100 # plafond : ?size=100000 sera ramené à 100
+
+# Configuration de springdoc (Swagger / OpenAPI)
+springdoc:
+  api-docs:
+    path: /v3/api-docs # le JSON OpenAPI brut est servi ici
+  swagger-ui:
+    path: /swagger-ui.html # l'interface Swagger est servie ici
+    operations-sorter: method # trie les endpoints par méthode HTTP (GET, POST...)
+    tags-sorter: alpha # trie les groupes (Users, Wallets, Transactions) par ordre alphabétique
+  default-produces-media-type: application/json
+
+# Propriétés personnalisées lues par OpenApiConfig via @Value
+koba-pay:
+  api:
+    version: 0.2.0 # version affichée en haut de Swagger UI
