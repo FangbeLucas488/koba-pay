@@ -1,3 +1,5 @@
+# Fixes the Compose project name so its PostgreSQL volume remains stable if the folder is renamed.
+name: koba-pay
 # Local PostgreSQL for the modular monolith.
 services:
   postgres:
@@ -12,3 +14,5 @@ services:
       retries: 10
 volumes:
   pgdata:
+    # Reuses the existing default Compose volume name and preserves local database contents.
+    name: koba-pay_pgdata

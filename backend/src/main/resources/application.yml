@@ -4,7 +4,7 @@ spring:
     import: "optional:file:./.env[.properties]"
   # Gives logs and diagnostics a stable application identity.
   application:
-    name: koba-pay
+    name: kaba-pay
   # Reads PostgreSQL connection values from the process environment or the optional local file.
   datasource:
     # Keeps local Compose defaults usable while allowing deployment-specific connection URLs.
@@ -67,7 +67,7 @@ springdoc:
 logging:
   level:
     # Makes user, wallet, and transaction diagnostics visible during local development.
-    com.kobapay: DEBUG
+    ci.architectjuniors.kobapay: DEBUG
     # Keeps MVC request diagnostics available without enabling verbose framework tracing.
     org.springframework.web: INFO
     # Prints SQL statements during local development without exposing JDBC bind values.

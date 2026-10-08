@@ -1,5 +1,67 @@
-/* Tailwind layers provide responsive utility styling across feature views. */
+/* Charge Comic Neue depuis Google Fonts avec une police cursive de secours. */
+@import url("https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap");
+
+/* Initialise les styles de base de Tailwind CSS. */
 @tailwind base;
+/* Initialise les composants de Tailwind CSS. */
 @tailwind components;
+/* Initialise les utilitaires de Tailwind CSS. */
 @tailwind utilities;
-body{margin:0;font-family:system-ui,sans-serif;color:#102a43}
+
+/* Centralise les couleurs principales de l’interface Koba-Pay. */
+:root { /* Ouvre les variables de thème partagées. */
+  /* Définit un orange foncé lisible sur les boutons blancs. */
+  --kp-orange-primary: #c2410c;
+  /* Définit la couleur orange au survol des actions. */
+  --kp-orange-hover: #9a3412;
+  /* Définit un fond crème léger pour l’application. */
+  --kp-background: #fff7ed;
+} /* Ferme les variables de thème partagées. */
+
+/* Applique Comic Neue et conserve un contraste lisible dans toute l’application. */
+body { /* Ouvre les styles globaux de la page. */
+  /* Supprime la marge par défaut du navigateur. */
+  margin: 0;
+  /* Utilise Comic Neue avec une chute cursive si le chargement externe échoue. */
+  font-family: "Comic Neue", cursive;
+  /* Conserve une couleur sombre et lisible pour le texte courant. */
+  color: #102a43;
+} /* Ferme les styles globaux de la page. */
+
+/* Remplace l’ancien fond turquoise des actions par l’orange principal. */
+.bg-teal { /* Ouvre l’alias orange des boutons existants. */
+  /* Applique la couleur orange centrale de la marque. */
+  background-color: var(--kp-orange-primary);
+} /* Ferme l’alias orange des boutons. */
+
+/* Assombrit légèrement les actions principales pendant leur survol. */
+.bg-teal:enabled:hover { /* Ouvre l’état de survol des boutons actifs. */
+  /* Applique la nuance de survol définie par le thème. */
+  background-color: var(--kp-orange-hover);
+} /* Ferme l’état de survol des boutons actifs. */
+
+/* Remplace les anciens textes turquoise par l’orange de marque. */
+.text-teal { /* Ouvre l’alias orange des liens et libellés. */
+  /* Applique l’orange principal aux textes secondaires concernés. */
+  color: var(--kp-orange-primary);
+} /* Ferme l’alias orange des textes. */
+
+/* Utilise une nuance claire du logo pour l’en-tête sombre. */
+.text-teal-300 { /* Ouvre l’alias clair du logo. */
+  /* Maintient un bon contraste sur le fond foncé. */
+  color: #fdba74;
+} /* Ferme l’alias clair du logo. */
+
+/* Réchauffe le fond général sans changer les cartes blanches. */
+.bg-mist { /* Ouvre l’alias du fond crème. */
+  /* Applique la teinte claire du thème orange. */
+  background-color: var(--kp-background);
+} /* Ferme l’alias du fond crème. */
+
+/* Rend le focus clavier visible avec la couleur principale. */
+input:focus-visible, button:focus-visible { /* Ouvre l’indicateur accessible de focus. */
+  /* Affiche un contour orange autour de l’élément actif. */
+  outline: 2px solid var(--kp-orange-primary);
+  /* Écarte le contour du bord de l’élément. */
+  outline-offset: 2px;
+} /* Ferme l’indicateur de focus accessible. */
