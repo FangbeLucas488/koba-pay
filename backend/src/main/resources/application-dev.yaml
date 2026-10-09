@@ -19,3 +19,13 @@ spring:
 koba-pay:
   api:
     server-url: http://localhost:8082
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:Y2xlX3NlY3JldGVfcG91cl9sZWRldmVsb3BwZW1lbnRfa29iYV9wYXlfMjAyNg==}
+    expiration: 1h
+    issuer: koba-pay
+
+jackson:
+  deserialization:
+    fail-on-unknown-properties: true

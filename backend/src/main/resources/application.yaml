@@ -20,6 +20,16 @@ spring:
       pageable:
         max-page-size: 100 # plafond : ?size=100000 sera ramené à 100
 
+app:
+  jwt:
+    secret: ${JWT_SECRET:Y2xlX3NlY3JldGVfcG91cl9sZWRldmVsb3BwZW1lbnRfa29iYV9wYXlfMjAyNg==}
+    expiration: 1h
+    issuer: koba-pay
+
+jackson:
+  deserialization:
+    fail-on-unknown-properties: true
+
 # Configuration de springdoc (Swagger / OpenAPI)
 springdoc:
   api-docs:
