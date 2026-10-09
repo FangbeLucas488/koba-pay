@@ -1,4 +1,4 @@
-package ci.architectesjuniors.koba_pay.config;
+package ci.architectesjuniors.koba_pay.common.config;
 
 import java.util.List;
 

@@ -1,6 +1,7 @@
 package ci.architectesjuniors.koba_pay.auth.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,13 +23,20 @@ import tools.jackson.databind.json.JsonMapper;
 
 import ci.architectesjuniors.koba_pay.auth.dto.AuthResponse;
 import ci.architectesjuniors.koba_pay.auth.dto.LoginRequest;
+import ci.architectesjuniors.koba_pay.auth.dto.RefreshRequest;
 import ci.architectesjuniors.koba_pay.auth.dto.RegisterRequest;
 import ci.architectesjuniors.koba_pay.auth.service.AuthService;
 import ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException;
 import ci.architectesjuniors.koba_pay.common.exception.InvalidCredentialsException;
+import ci.architectesjuniors.koba_pay.common.exception.InvalidRefreshTokenException;
 import ci.architectesjuniors.koba_pay.common.exception.TooManyAttemptsException;
 import ci.architectesjuniors.koba_pay.user.service.UserService;
 
+/**
+ * Tests de la couche HTTP d'AuthController (validation, codes de statut, format
+ * JSON).
+ * Le service est simulé : on ne teste PAS la logique métier ici.
+ */
 @WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false) // la sécurité est testée dans WalletControllerSecurityTest
 class AuthControllerTest {
@@ -59,14 +67,16 @@ class AuthControllerTest {
     // ---------- register ----------
 
     @Test
-    void register_valid_returns201WithToken() throws Exception {
-        when(authService.register(any())).thenReturn(new AuthResponse("jwt", "Bearer", 1800, null));
+    void register_valid_returns201WithTokens() throws Exception {
+        // MODIFIÉ : 5e argument = refreshToken
+        when(authService.register(any())).thenReturn(new AuthResponse("jwt", "Bearer", 3600, null, "refresh"));
 
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(json(register("Emmanuel", "0701020304", "yoann@kobapay.ci", "Secret123"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").value("jwt"))
-                .andExpect(jsonPath("$.tokenType").value("Bearer"));
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh"));
     }
 
     @Test
@@ -116,13 +126,14 @@ class AuthControllerTest {
     // ---------- login ----------
 
     @Test
-    void login_valid_returns200() throws Exception {
-        when(authService.login(any())).thenReturn(new AuthResponse("jwt", "Bearer", 1800, null));
+    void login_valid_returns200WithTokens() throws Exception {
+        when(authService.login(any())).thenReturn(new AuthResponse("jwt", "Bearer", 3600, null, "refresh"));
 
         mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(json(new LoginRequest("0701020304", "Secret123"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").value("jwt"));
+                .andExpect(jsonPath("$.accessToken").value("jwt"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh"));
     }
 
     @Test
@@ -151,5 +162,56 @@ class AuthControllerTest {
                 .content(json(new LoginRequest("0701020304", "Secret123"))))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "900"));
+    }
+
+    // ---------- refresh (NOUVEAU) ----------
+
+    @Test
+    void refresh_valid_returns200WithNewTokens() throws Exception {
+        when(authService.refresh(any())).thenReturn(new AuthResponse("newJwt", "Bearer", 3600, null, "newRefresh"));
+
+        mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RefreshRequest("abc"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("newJwt"))
+                .andExpect(jsonPath("$.refreshToken").value("newRefresh"));
+    }
+
+    @Test
+    void refresh_invalidToken_returns401() throws Exception {
+        when(authService.refresh(any())).thenThrow(new InvalidRefreshTokenException());
+
+        mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RefreshRequest("perime"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_blankToken_returns400() throws Exception {
+        mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RefreshRequest(""))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authService);
+    }
+
+    // ---------- logout (NOUVEAU) ----------
+
+    @Test
+    void logout_valid_returns204AndRevokesSession() throws Exception {
+        mvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RefreshRequest("abc"))))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logout("abc");
+    }
+
+    @Test
+    void logout_blankToken_returns400() throws Exception {
+        mvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RefreshRequest(""))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authService);
     }
 }

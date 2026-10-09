@@ -1,4 +1,4 @@
-package ci.architectesjuniors.koba_pay.user;
+package ci.architectesjuniors.koba_pay.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -49,32 +49,35 @@ import ci.architectesjuniors.koba_pay.wallet.entity.WalletEntity;
  * <h3>Comment lire ces tests ?</h3>
  * Chaque test suit le schéma "Given / When / Then" :
  * <ul>
- *   <li><b>Given</b> (étant donné) : on prépare le décor (données, comportement des mocks) ;</li>
- *   <li><b>When</b> (quand) : on appelle la méthode à tester ;</li>
- *   <li><b>Then</b> (alors) : on vérifie le résultat et les effets de bord.</li>
+ * <li><b>Given</b> (étant donné) : on prépare le décor (données, comportement
+ * des mocks) ;</li>
+ * <li><b>When</b> (quand) : on appelle la méthode à tester ;</li>
+ * <li><b>Then</b> (alors) : on vérifie le résultat et les effets de bord.</li>
  * </ul>
  *
  * <h3>Les outils utilisés</h3>
  * <ul>
- *   <li><b>JUnit 5</b> : lance les méthodes annotées {@code @Test} ;</li>
- *   <li><b>Mockito</b> : crée les mocks ({@code @Mock}), programme leurs réponses
- *       ({@code when(...).thenReturn(...)}) et vérifie les appels ({@code verify(...)}) ;</li>
- *   <li><b>AssertJ</b> : écrit les vérifications de façon lisible
- *       ({@code assertThat(x).isEqualTo(y)}).</li>
+ * <li><b>JUnit 5</b> : lance les méthodes annotées {@code @Test} ;</li>
+ * <li><b>Mockito</b> : crée les mocks ({@code @Mock}), programme leurs réponses
+ * ({@code when(...).thenReturn(...)}) et vérifie les appels
+ * ({@code verify(...)}) ;</li>
+ * <li><b>AssertJ</b> : écrit les vérifications de façon lisible
+ * ({@code assertThat(x).isEqualTo(y)}).</li>
  * </ul>
  *
- * Lancer uniquement cette classe : {@code ./mvnw test -Dtest=UserServiceImplTest}
+ * Lancer uniquement cette classe :
+ * {@code ./mvnw test -Dtest=UserServiceImplTest}
  */
 // Active Mockito pour cette classe : il crée les @Mock avant chaque test et
-// signale les "stubs" inutilisés (un when(...) jamais déclenché = test mal écrit).
+// signale les "stubs" inutilisés (un when(...) jamais déclenché = test mal
+// écrit).
 @ExtendWith(MockitoExtension.class)
 @DisplayName("UserServiceImpl")
 class UserServiceImplTest {
 
     // Requête type réutilisée par plusieurs tests.
     // Noter les majuscules dans l'email : le service doit les passer en minuscules.
-    private static final UserRequest REQUEST =
-            new UserRequest("Kouassi", "Yoann", "+2250712345678", "Yoann@Mail.CI");
+    private static final UserRequest REQUEST = new UserRequest("Kouassi", "Yoann", "+2250712345678", "Yoann@Mail.CI");
 
     // Faux repository des utilisateurs : aucune vraie base n'est touchée.
     @Mock
@@ -120,7 +123,7 @@ class UserServiceImplTest {
     }
 
     // ==================================================================
-    //  CRÉATION
+    // CRÉATION
     // ==================================================================
 
     @Test
@@ -141,9 +144,9 @@ class UserServiceImplTest {
         verify(userRepository).save(captor.capture());
         UserEntity saved = captor.getValue();
 
-        assertThat(saved.getEmail()).isEqualTo("yoann@mail.ci");      // email normalisé
-        assertThat(saved.getWallet()).isNotNull();                    // wallet créé automatiquement
-        assertThat(saved.getWallet().getUser()).isSameAs(saved);      // relation bidirectionnelle OK
+        assertThat(saved.getEmail()).isEqualTo("yoann@mail.ci"); // email normalisé
+        assertThat(saved.getWallet()).isNotNull(); // wallet créé automatiquement
+        assertThat(saved.getWallet().getUser()).isSameAs(saved); // relation bidirectionnelle OK
         // isEqualByComparingTo : compare la valeur d'un BigDecimal (0 == 0.00)
         assertThat(saved.getWallet().getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(saved.getWallet().getCurrency()).isEqualTo("XOF");
@@ -192,7 +195,7 @@ class UserServiceImplTest {
     }
 
     // ==================================================================
-    //  LECTURE
+    // LECTURE
     // ==================================================================
 
     @Test
@@ -246,7 +249,7 @@ class UserServiceImplTest {
     }
 
     // ==================================================================
-    //  MISE À JOUR
+    // MISE À JOUR
     // ==================================================================
 
     @Test
@@ -270,7 +273,8 @@ class UserServiceImplTest {
     @DisplayName("update : un utilisateur peut conserver son propre téléphone et son propre email")
     void update_shouldAllowKeepingOwnPhoneAndEmail() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
-        // Les méthodes "AndIdNot" excluent l'utilisateur lui-même : elles renvoient false
+        // Les méthodes "AndIdNot" excluent l'utilisateur lui-même : elles renvoient
+        // false
         // même si c'est son propre numéro, donc aucune erreur de doublon.
         when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", 1L)).thenReturn(false);
         when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", 1L)).thenReturn(false);
@@ -313,7 +317,7 @@ class UserServiceImplTest {
     }
 
     // ==================================================================
-    //  SUPPRESSION
+    // SUPPRESSION
     // ==================================================================
 
     @Test
