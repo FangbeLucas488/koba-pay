@@ -12,3 +12,10 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+# URL que Swagger UI utilise quand tu cliques sur "Try it out".
+# Doit correspondre au port du serveur ci-dessus (8082), sinon les requêtes
+# partent sur le mauvais port.
+koba-pay:
+  api:
+    server-url: http://localhost:8082
