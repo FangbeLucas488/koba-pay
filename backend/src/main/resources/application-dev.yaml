@@ -7,15 +7,17 @@ spring:
     password: ${POSTGRES_PASSWORD:admin}
   jpa:
     hibernate:
-      ddl-auto: update # crée/met à jour les tables automatiquement
+      ddl-auto: update # crée/met à jour les tables (dont refresh_tokens) automatiquement
     show-sql: true
     properties:
       hibernate:
         format_sql: true
 
-# URL que Swagger UI utilise quand tu cliques sur "Try it out".
-# Doit correspondre au port du serveur ci-dessus (8082), sinon les requêtes
-# partent sur le mauvais port.
+app:
+  jwt:
+    # Clé de DÉVELOPPEMENT uniquement : ne jamais l'utiliser en production
+    secret: ${JWT_SECRET:Y2xlX3NlY3JldGVfcG91cl9sZWRldmVsb3BwZW1lbnRfa29iYV9wYXlfMjAyNg==}
+
 koba-pay:
   api:
     server-url: http://localhost:8082

@@ -1,4 +1,4 @@
-package ci.architectesjuniors.koba_pay.transaction;
+package ci.architectesjuniors.koba_pay.transaction.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,17 +46,21 @@ import ci.architectesjuniors.koba_pay.wallet.repository.WalletRepository;
  * <h3>Pourquoi cette classe est la plus importante à tester</h3>
  * C'est le SEUL endroit du projet qui modifie le solde d'un portefeuille.
  * Une erreur ici = de l'argent faux. On teste donc le calcul du solde dans
- * tous les cas (dépôt, retrait, retrait exact, retrait trop élevé, enchaînement)
+ * tous les cas (dépôt, retrait, retrait exact, retrait trop élevé,
+ * enchaînement)
  * et les règles de suppression.
  *
  * <h3>Rappel des outils</h3>
  * <ul>
- *   <li>{@code @Mock} : faux repository, aucune vraie base de données ;</li>
- *   <li>{@code ArgumentCaptor} : récupère l'objet réellement passé à {@code save()} pour l'inspecter ;</li>
- *   <li>Schéma de chaque test : Given (préparation) / When (action) / Then (vérification).</li>
+ * <li>{@code @Mock} : faux repository, aucune vraie base de données ;</li>
+ * <li>{@code ArgumentCaptor} : récupère l'objet réellement passé à
+ * {@code save()} pour l'inspecter ;</li>
+ * <li>Schéma de chaque test : Given (préparation) / When (action) / Then
+ * (vérification).</li>
  * </ul>
  *
- * Lancer uniquement cette classe : {@code ./mvnw test -Dtest=TransactionServiceImplTest}
+ * Lancer uniquement cette classe :
+ * {@code ./mvnw test -Dtest=TransactionServiceImplTest}
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("TransactionServiceImpl")
@@ -86,7 +90,8 @@ class TransactionServiceImplTest {
     }
 
     // ------------------------------------------------------------------
-    // Utilitaire : transaction "telle qu'elle serait en base" avec le statut demandé
+    // Utilitaire : transaction "telle qu'elle serait en base" avec le statut
+    // demandé
     // ------------------------------------------------------------------
     private TransactionEntity transaction(TransactionStatus status) {
         TransactionEntity tx = new TransactionEntity();
@@ -114,7 +119,7 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    //  CRÉATION : DÉPÔT
+    // CRÉATION : DÉPÔT
     // ==================================================================
 
     @Test
@@ -136,7 +141,7 @@ class TransactionServiceImplTest {
         assertThat(response.type()).isEqualTo(TransactionType.DEPOSIT);
         assertThat(response.status()).isEqualTo(TransactionStatus.SUCCESS);
         assertThat(response.walletId()).isEqualTo(1L);
-        assertThat(response.reference()).isNotNull();       // UUID public généré
+        assertThat(response.reference()).isNotNull(); // UUID public généré
     }
 
     @Test
@@ -162,7 +167,7 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    //  CRÉATION : RETRAIT
+    // CRÉATION : RETRAIT
     // ==================================================================
 
     @Test
@@ -175,10 +180,10 @@ class TransactionServiceImplTest {
         TransactionResponse response = service.create(
                 new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("400"), null));
 
-        assertThat(wallet.getBalance()).isEqualByComparingTo("600");       // 1000 - 400
+        assertThat(wallet.getBalance()).isEqualByComparingTo("600"); // 1000 - 400
         assertThat(response.balanceAfter()).isEqualByComparingTo("600");
         assertThat(response.type()).isEqualTo(TransactionType.WITHDRAWAL);
-        assertThat(response.description()).isNull();                       // libellé facultatif
+        assertThat(response.description()).isNull(); // libellé facultatif
     }
 
     @Test
@@ -223,13 +228,14 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    //  CRÉATION : ENCHAÎNEMENT ET ERREURS
+    // CRÉATION : ENCHAÎNEMENT ET ERREURS
     // ==================================================================
 
     @Test
     @DisplayName("create : enchaîner dépôt puis retrait donne le bon solde final")
     void create_shouldChainOperationsCorrectly() {
-        // Le même objet wallet est renvoyé aux deux appels : le solde évolue d'une opération à l'autre.
+        // Le même objet wallet est renvoyé aux deux appels : le solde évolue d'une
+        // opération à l'autre.
         WalletEntity wallet = wallet("1000");
         when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
         stubSave();
@@ -239,8 +245,8 @@ class TransactionServiceImplTest {
         TransactionResponse second = service.create(
                 new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("200"), null));
 
-        assertThat(first.balanceAfter()).isEqualByComparingTo("1500");    // 1000 + 500
-        assertThat(second.balanceAfter()).isEqualByComparingTo("1300");   // 1500 - 200
+        assertThat(first.balanceAfter()).isEqualByComparingTo("1500"); // 1000 + 500
+        assertThat(second.balanceAfter()).isEqualByComparingTo("1300"); // 1500 - 200
         assertThat(wallet.getBalance()).isEqualByComparingTo("1300");
     }
 
@@ -258,7 +264,7 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    //  LECTURE
+    // LECTURE
     // ==================================================================
 
     @Test
@@ -344,7 +350,7 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    //  MISE À JOUR DU LIBELLÉ
+    // MISE À JOUR DU LIBELLÉ
     // ==================================================================
 
     @Test
@@ -370,7 +376,7 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    //  SUPPRESSION
+    // SUPPRESSION
     // ==================================================================
 
     @Test

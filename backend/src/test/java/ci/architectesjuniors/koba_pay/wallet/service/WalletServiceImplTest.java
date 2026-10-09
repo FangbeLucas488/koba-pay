@@ -1,4 +1,4 @@
-package ci.architectesjuniors.koba_pay.wallet;
+package ci.architectesjuniors.koba_pay.wallet.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -52,13 +52,17 @@ import ci.architectesjuniors.koba_pay.wallet.service.WalletServiceImpl;
  *
  * <h3>Rappel des outils</h3>
  * <ul>
- *   <li>{@code @Mock} : faux objet piloté par le test (aucune base de données) ;</li>
- *   <li>{@code when(...).thenReturn(...)} : programme la réponse d'un mock ;</li>
- *   <li>{@code verify(...)} : vérifie qu'une méthode d'un mock a bien été appelée ;</li>
- *   <li>Schéma de chaque test : Given (préparation) / When (action) / Then (vérification).</li>
+ * <li>{@code @Mock} : faux objet piloté par le test (aucune base de données)
+ * ;</li>
+ * <li>{@code when(...).thenReturn(...)} : programme la réponse d'un mock ;</li>
+ * <li>{@code verify(...)} : vérifie qu'une méthode d'un mock a bien été appelée
+ * ;</li>
+ * <li>Schéma de chaque test : Given (préparation) / When (action) / Then
+ * (vérification).</li>
  * </ul>
  *
- * Lancer uniquement cette classe : {@code ./mvnw test -Dtest=WalletServiceImplTest}
+ * Lancer uniquement cette classe :
+ * {@code ./mvnw test -Dtest=WalletServiceImplTest}
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("WalletServiceImpl")
@@ -81,7 +85,8 @@ class WalletServiceImplTest {
     }
 
     // ------------------------------------------------------------------
-    // Utilitaire : portefeuille id=1, appartenant à l'utilisateur id=5, solde 2500 XOF
+    // Utilitaire : portefeuille id=1, appartenant à l'utilisateur id=5, solde 2500
+    // XOF
     // ------------------------------------------------------------------
     private WalletEntity wallet() {
         UserEntity user = new UserEntity();
@@ -104,7 +109,7 @@ class WalletServiceImplTest {
     }
 
     // ==================================================================
-    //  LECTURE D'UN PORTEFEUILLE
+    // LECTURE D'UN PORTEFEUILLE
     // ==================================================================
 
     @Test
@@ -165,7 +170,7 @@ class WalletServiceImplTest {
     }
 
     // ==================================================================
-    //  CONSULTATION DU SOLDE
+    // CONSULTATION DU SOLDE
     // ==================================================================
 
     @Test
@@ -190,7 +195,7 @@ class WalletServiceImplTest {
     }
 
     // ==================================================================
-    //  DÉPÔT
+    // DÉPÔT
     // ==================================================================
 
     @Test
@@ -207,9 +212,9 @@ class WalletServiceImplTest {
         verify(transactionService).create(captor.capture());
         TransactionCreateRequest sent = captor.getValue();
 
-        assertThat(sent.walletId()).isEqualTo(1L);                   // bon portefeuille
-        assertThat(sent.type()).isEqualTo(TransactionType.DEPOSIT);  // bon type
-        assertThat(sent.amount()).isEqualByComparingTo("1000");      // bon montant
+        assertThat(sent.walletId()).isEqualTo(1L); // bon portefeuille
+        assertThat(sent.type()).isEqualTo(TransactionType.DEPOSIT); // bon type
+        assertThat(sent.amount()).isEqualByComparingTo("1000"); // bon montant
         assertThat(sent.description()).isEqualTo("Dépôt Orange Money");
         assertThat(response.type()).isEqualTo(TransactionType.DEPOSIT);
     }
@@ -237,7 +242,7 @@ class WalletServiceImplTest {
     }
 
     // ==================================================================
-    //  RETRAIT
+    // RETRAIT
     // ==================================================================
 
     @Test
@@ -254,7 +259,7 @@ class WalletServiceImplTest {
         assertThat(captor.getValue().walletId()).isEqualTo(1L);
         assertThat(captor.getValue().type()).isEqualTo(TransactionType.WITHDRAWAL);
         assertThat(captor.getValue().amount()).isEqualByComparingTo("700");
-        assertThat(captor.getValue().description()).isNull();        // libellé facultatif
+        assertThat(captor.getValue().description()).isNull(); // libellé facultatif
     }
 
     @Test
@@ -279,7 +284,7 @@ class WalletServiceImplTest {
     }
 
     // ==================================================================
-    //  HISTORIQUE
+    // HISTORIQUE
     // ==================================================================
 
     @Test
@@ -292,7 +297,8 @@ class WalletServiceImplTest {
 
         PageResponse<TransactionResponse> result = service.getTransactions(1L, pageable);
 
-        // isSameAs : exactement le même objet, donc aucune transformation intermédiaire.
+        // isSameAs : exactement le même objet, donc aucune transformation
+        // intermédiaire.
         assertThat(result).isSameAs(expected);
     }
 
