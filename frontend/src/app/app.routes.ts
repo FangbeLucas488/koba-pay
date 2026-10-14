@@ -10,12 +10,13 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('@/features/auth/login/login').then((module) => module.Login),
   },
-  // {
-  //   path: 'register',
-  //   title: 'Inscription',
-  //   canActivate: [guestGuard],
-  //   loadComponent: () => import('@/features/auth/register/register').then((module) => module.Register),
-  // },
+  {
+    path: 'register',
+    title: 'Inscription',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('@/features/auth/register/register').then((module) => module.Register),
+  },
   // {
   //   path: '',
   //   canActivate: [authGuard],
