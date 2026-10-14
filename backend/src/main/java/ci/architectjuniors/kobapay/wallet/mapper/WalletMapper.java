@@ -1,29 +1,21 @@
-// Maps wallet persistence data to API response types at the wallet boundary.
 package ci.architectjuniors.kobapay.wallet.mapper;
 
-// Uses the focused balance representation.
 import ci.architectjuniors.kobapay.wallet.dto.WalletBalanceResponse;
-// Uses the public wallet representation.
 import ci.architectjuniors.kobapay.wallet.dto.WalletResponse;
-// Maps the persistent wallet entity.
 import ci.architectjuniors.kobapay.wallet.entity.Wallet;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
 
-/** Keeps wallet entity relationships outside the REST serialization layer. */
-public class WalletMapper {
-    /** Creates a stateless wallet mapper. */
-    public WalletMapper() {
-        // Requires no dependencies because wallet response fields are local.
-    }
+/** Génère les DTO de portefeuille à partir des données de l’entité persistée. */
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface WalletMapper {
 
-    /** Maps a wallet and its owner identifier to a transport DTO. */
-    public WalletResponse toResponse(Wallet wallet) {
-        // Copies only the wallet fields exposed by the API contract.
-        return new WalletResponse(wallet.getId(), wallet.getUser().getId(), wallet.getBalance(), wallet.getCurrency(), wallet.getCreatedAt());
-    }
+    /** Résout le propriétaire par son identifiant sans renvoyer sa relation JPA. */
+    @Mapping(target = "userId", source = "user.id")
+    WalletResponse toResponse(Wallet wallet);
 
-    /** Maps the current balance without exposing wallet persistence fields. */
-    public WalletBalanceResponse toBalance(Wallet wallet) {
-        // Includes only the wallet id, exact balance, and explicit currency.
-        return new WalletBalanceResponse(wallet.getId(), wallet.getBalance(), wallet.getCurrency());
-    }
+    /** Expose uniquement l’identifiant, le montant et la devise du solde. */
+    @Mapping(target = "walletId", source = "id")
+    WalletBalanceResponse toBalance(Wallet wallet);
 }

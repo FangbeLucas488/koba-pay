@@ -1,76 +1,62 @@
-# Loads the optional local dotenv-style properties file without adding a third-party loader.
+# Paramètres Spring, PostgreSQL et JPA; les identifiants peuvent être remplacés par l’environnement.
 spring:
   config:
     import: "optional:file:./.env[.properties]"
-  # Gives logs and diagnostics a stable application identity.
   application:
     name: kaba-pay
-  # Reads PostgreSQL connection values from the process environment or the optional local file.
   datasource:
-    # Keeps local Compose defaults usable while allowing deployment-specific connection URLs.
     url: ${DB_URL:jdbc:postgresql://localhost:5432/kobapay}
-    # Matches the development Compose database account unless an environment override is supplied.
     username: ${DB_USERNAME:kobapay}
-    # Uses a local-only development password that operators should replace outside development.
     password: ${DB_PASSWORD:kobapay-local}
-  # Configures persistence defaults that avoid implicit database behavior in application code.
   jpa:
-    # Prevents lazy database access from leaking across the service transaction boundary.
     open-in-view: false
-    # Uses local schema updates by default and supports validation when DB_DDL_AUTO is overridden.
     hibernate:
       ddl-auto: ${DB_DDL_AUTO:update}
-    # Applies PostgreSQL-aware SQL handling and predictable timestamp storage.
     properties:
       hibernate:
-        # Selects PostgreSQL types and SQL behavior explicitly for this configured database.
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        # Normalizes JDBC timestamps so persisted instants do not depend on a workstation zone.
         jdbc:
           time_zone: UTC
-        # Keeps development SQL readable when SQL logging is enabled.
         format_sql: true
-    # Avoids duplicate Hibernate output because the logger below controls SQL visibility.
     show-sql: false
-  # Uses Spring's standard ProblemDetail responses for framework-generated MVC errors.
   mvc:
     problemdetails:
       enabled: true
 
-# Allows developers to change the embedded server port without editing tracked configuration.
+# Paramètres HTTP du serveur et masquage des détails internes des erreurs.
 server:
-  # Matches the port used by the Angular development server's API configuration.
   port: ${SERVER_PORT:8080}
-  # Avoids including internal exception details in default server error responses.
   error:
-    # Keeps implementation messages out of public 5xx responses.
     include-message: never
-    # Prevents stack traces from being returned to browser clients.
     include-stacktrace: never
 
-# Keeps browser access configurable while allowing the local Angular development origin by default.
+# Origine locale autorisée pour les appels du frontend Angular.
 kobapay:
   cors:
-    # Restricts cross-origin API calls to the configured frontend development origin.
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:4200}
 
-# Exposes OpenAPI JSON and Swagger UI at predictable local development paths.
+# Points d’accès documentés par Swagger UI.
 springdoc:
+  packages-to-scan: ci.architectjuniors.kobapay.user.controller,ci.architectjuniors.kobapay.wallet.controller
+  paths-to-match: /api/v1/**
   api-docs:
-    # Keeps the JSON contract at springdoc's standard path for tooling and future controllers.
+    enabled: true
     path: /v3/api-docs
   swagger-ui:
-    # Gives developers a stable browser URL even before feature endpoints are added.
+    enabled: ${SWAGGER_UI_ENABLED:true}
     path: /swagger-ui.html
+    display-request-duration: true
+    doc-expansion: none
+    operations-sorter: method
+    tags-sorter: alpha
+    filter: true
+    try-it-out-enabled: true
 
-# Shows application decisions and generated SQL while keeping framework chatter restrained.
+# Journaux détaillés de l’application en développement et SQL Hibernate.
 logging:
   level:
-    # Makes user, wallet, and transaction diagnostics visible during local development.
     ci.architectjuniors.kobapay: DEBUG
-    # Keeps MVC request diagnostics available without enabling verbose framework tracing.
     org.springframework.web: INFO
-    # Prints SQL statements during local development without exposing JDBC bind values.
     org.hibernate.SQL: DEBUG
 
 

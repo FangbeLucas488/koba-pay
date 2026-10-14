@@ -1,4 +1,2 @@
-/**
- * Contient la configuration partagée du framework utilisée par tous les modules dans le processus backend unique.
- */
+/** Configuration Spring transversale : API, CORS et services techniques partagés. */
 package ci.architectjuniors.kobapay.common.config;

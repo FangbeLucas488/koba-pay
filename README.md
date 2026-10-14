@@ -44,19 +44,3 @@ Open <http://localhost:4200>. The API is at <http://localhost:8080>; OpenAPI JSO
 ## Branch workflow
 
 Keep each independent feature on its own `feature/<short-name>` branch, created from `main`. Use a separate `fix/<short-name>` branch for a focused bug fix. Merge a finished branch into `main` only after review and verification.
-
-## Commandes pour lancer le projet
-
-Voici les commandes pour le dépôt local C:\Users\user\Documents\Projet web Koba_Pay\koba-pay. Nous devons ouvrir trois terminaux PowerShell dans VS Code.
-1. Base de données — démarre d’abord Docker Desktop, puis :
-cd "C:\Users\user\Documents\Projet web Koba_Pay\koba-pay"
-docker compose up -d postgres
-docker compose ps
-2. API backend :
-cd "C:\Users\user\Documents\Projet web Koba_Pay\koba-pay\backend"
-& "C:\apache-maven-3.10.0\bin\mvn.cmd" spring-boot:run
-3. Interface frontend :
-cd "C:\Users\user\Documents\Projet web Koba_Pay\koba-pay\frontend"
-npm start
-
-Si npm start signale des dépendances manquantes, lance npm install dans frontend, puis relance npm start

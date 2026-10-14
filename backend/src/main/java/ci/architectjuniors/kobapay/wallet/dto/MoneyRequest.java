@@ -1,25 +1,31 @@
-// Définit une entrée XOF valide et entière pour les dépôts et retraits.
 package ci.architectjuniors.kobapay.wallet.dto;
 
-// Refuse les montants de transaction manquants à la frontière API.
-import jakarta.validation.constraints.NotNull;
-// Refuse les valeurs nulles, zéro et négatives.
 import jakarta.validation.constraints.DecimalMin;
-// Refuse les unités XOF fractionnaires et borne la précision financière.
 import jakarta.validation.constraints.Digits;
-// Limite les descriptions optionnelles à la taille de colonne de la base.
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-// Utilise l’arithmétique décimale exacte plutôt que les types flottants.
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-/** Porte le montant et la description optionnelle d’une mutation de portefeuille. */
-public record MoneyRequest(
-        // Exige une valeur XOF positive et entière.
-        @NotNull(message = "Amount is required.")
-        @DecimalMin(value = "0", inclusive = false, message = "Amount must be greater than zero.")
-        @Digits(integer = 19, fraction = 0, message = "Amount must be a whole XOF amount.")
-        BigDecimal amount,
-        // Autorise une description nullable tout en contraignant sa longueur persistée.
-        @Size(max = 240, message = "Description must not exceed 240 characters.")
-        String description
-) {}
+/** Montant entier positif et description facultative d’un dépôt ou d’un retrait. */
+@Schema(description = "Données d’un mouvement simulé en francs CFA.")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class MoneyRequest {
+
+    @Schema(description = "Montant positif entier en XOF, limité à 19 chiffres.", example = "25000", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "Le montant est obligatoire.")
+    @DecimalMin(value = "0", inclusive = false, message = "Le montant doit être supérieur à zéro.")
+    @Digits(integer = 19, fraction = 0, message = "Le montant doit être un nombre entier de francs CFA, limité à 19 chiffres.")
+    private BigDecimal amount;
+
+    @Schema(description = "Libellé facultatif visible dans l’historique.", example = "Épargne du mois")
+    @Size(max = 240, message = "Le libellé ne peut pas dépasser 240 caractères.")
+    private String description;
+}

@@ -1,6 +1,5 @@
-# Fixes the Compose project name so its PostgreSQL volume remains stable if the folder is renamed.
+# Service PostgreSQL de développement pour l’API Spring Boot.
 name: koba-pay
-# Local PostgreSQL for the modular monolith.
 services:
   postgres:
     image: postgres:16-alpine
@@ -13,6 +12,6 @@ services:
       timeout: 3s
       retries: 10
 volumes:
+  # Le volume nommé conserve les données lorsque le conteneur est recréé.
   pgdata:
-    # Reuses the existing default Compose volume name and preserves local database contents.
     name: koba-pay_pgdata

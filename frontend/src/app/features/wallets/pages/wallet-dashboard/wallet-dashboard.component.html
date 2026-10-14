@@ -1,0 +1,125 @@
+@if(loading){
+  <!-- Les squelettes maintiennent la structure visible pendant le chargement des données. -->
+  <section class="dashboard-skeleton page-enter" aria-label="Chargement du portefeuille">
+    <div class="skeleton-card skeleton-card--balance"></div>
+    <div class="skeleton-grid"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
+    <div class="skeleton-card skeleton-card--history"></div>
+  </section>
+}
+
+@if(error){<p class="form-alert dashboard-alert" role="alert"><span aria-hidden="true">!</span>{{error}}</p>}
+
+@if(vm$|async;as vm){
+  <section class="dashboard page-enter">
+    <!-- Identité et contexte donnent un point d’entrée clair au tableau de bord. -->
+    <div class="dashboard-heading">
+      <div>
+        <span class="eyebrow">Votre espace Koba-Pay</span>
+        <h1>Bonjour {{vm.user.firstName}} <span class="wave-emoji">✦</span></h1>
+        <p>Voici votre situation financière, toujours à portée de main.</p>
+      </div>
+      <div class="profile-chip">
+        <span class="profile-chip__avatar">{{vm.user.firstName.charAt(0)}}{{vm.user.lastName.charAt(0)}}</span>
+        <span><strong>{{vm.user.firstName}} {{vm.user.lastName}}</strong><small>{{vm.user.phoneNumber}}</small></span>
+      </div>
+    </div>
+
+    <!-- La carte principale met en avant le solde et les actions financières disponibles. -->
+    <section class="balance-card">
+      <div class="balance-card__glow balance-card__glow--one"></div>
+      <div class="balance-card__glow balance-card__glow--two"></div>
+      <div class="balance-card__content">
+        <div class="balance-card__topline">
+          <span class="balance-card__label"><span class="balance-card__dot"></span> Solde disponible</span>
+          <span class="balance-card__currency">{{vm.wallet.currency}} · Portefeuille actif</span>
+        </div>
+        <div class="balance-card__amount-row">
+          <p class="balance-card__amount" aria-live="polite">
+            @if(balanceVisible){
+              {{vm.wallet.balance|number:'1.0-0'}} <small>FCFA</small>
+            }@else{
+              <span class="balance-mask">••••••</span> <small>FCFA</small>
+            }
+          </p>
+          <button class="balance-toggle" type="button" (click)="toggleBalanceVisibility()" [attr.aria-label]="balanceVisible?'Masquer le solde':'Afficher le solde'">
+            @if(balanceVisible){<span aria-hidden="true">◉</span>}@else{<span aria-hidden="true">◎</span>}
+          </button>
+        </div>
+        <div class="balance-card__bottom">
+          <span>Une vue claire sur votre argent.</span>
+          <span class="wallet-id">N° {{vm.wallet.id.slice(0, 8).toUpperCase()}}</span>
+        </div>
+      </div>
+      <div class="balance-card__chart" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+
+    <div class="dashboard-section-heading">
+      <div><span class="eyebrow">Gérer mon argent</span><h2>Que souhaitez-vous faire ?</h2></div>
+      <span class="demo-pill">Opérations de démonstration</span>
+    </div>
+
+    <!-- Les formulaires de dépôt et de retrait conservent une validation explicite des montants. -->
+    <section class="operation-grid">
+      <form [formGroup]="depositForm" (ngSubmit)="submit('deposit')" class="operation-card operation-card--deposit">
+        <div class="operation-card__heading">
+          <span class="operation-icon operation-icon--deposit" aria-hidden="true">↓</span>
+          <span class="operation-card__hint">Ajouter des fonds</span>
+        </div>
+        <h3>Faire un dépôt</h3>
+        <p>Créditez votre portefeuille et retrouvez l’opération dans votre historique.</p>
+        <label class="form-field">
+          <span>Montant en FCFA</span>
+          <span class="amount-input-wrap"><input type="number" min="1" step="1" formControlName="amount" inputmode="numeric" placeholder="0"><span>FCFA</span></span>
+        </label>
+        <label class="form-field">
+          <span>Libellé <small>(facultatif)</small></span>
+          <input formControlName="description" maxlength="240" placeholder="Ex. Épargne du mois">
+        </label>
+        <button [disabled]="depositForm.invalid||busy" class="operation-button operation-button--orange" type="submit">
+          <span>{{busy?'Traitement…':'Déposer sur mon portefeuille'}}</span><span aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <form [formGroup]="withdrawForm" (ngSubmit)="submit('withdraw')" class="operation-card operation-card--withdraw">
+        <div class="operation-card__heading">
+          <span class="operation-icon operation-icon--withdraw" aria-hidden="true">↑</span>
+          <span class="operation-card__hint">Utiliser mes fonds</span>
+        </div>
+        <h3>Faire un retrait</h3>
+        <p>Le montant doit rester inférieur ou égal au solde disponible.</p>
+        <label class="form-field">
+          <span>Montant en FCFA</span>
+          <span class="amount-input-wrap"><input type="number" min="1" step="1" formControlName="amount" inputmode="numeric" placeholder="0"><span>FCFA</span></span>
+        </label>
+        <label class="form-field">
+          <span>Libellé <small>(facultatif)</small></span>
+          <input formControlName="description" maxlength="240" placeholder="Ex. Dépenses courantes">
+        </label>
+        <button [disabled]="withdrawForm.invalid||busy" class="operation-button operation-button--ink" type="submit">
+          <span>{{busy?'Traitement…':'Retirer de mon portefeuille'}}</span><span aria-hidden="true">→</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- L’historique présente chaque opération sous forme de ligne lisible et scannable. -->
+    <section class="activity-card">
+      <div class="activity-card__header">
+        <div><span class="eyebrow">Suivi du portefeuille</span><h2>Activité récente</h2><p>Les mouvements les plus récents apparaissent en premier.</p></div>
+        <span class="activity-count">{{vm.transactions.length}} opération{{vm.transactions.length>1?'s':''}}</span>
+      </div>
+      @if(vm.transactions.length===0){
+        <div class="activity-empty"><span aria-hidden="true">◷</span><strong>Aucune opération pour le moment</strong><p>Votre activité apparaîtra ici après votre premier dépôt ou retrait.</p></div>
+      }
+      @for(tx of vm.transactions;track tx.id){
+        <article class="transaction-row" [class.transaction-row--deposit]="tx.type==='DEPOSIT'" [class.transaction-row--withdraw]="tx.type==='WITHDRAWAL'">
+          <span class="transaction-icon" aria-hidden="true">{{tx.type==='DEPOSIT'?'↓':'↑'}}</span>
+          <span class="transaction-description"><strong>{{tx.type==='DEPOSIT'?'Dépôt':'Retrait'}}</strong><small>{{tx.description||'Opération Koba-Pay'}} · {{tx.createdAt|date:'medium'}}</small></span>
+          <span class="transaction-type">{{tx.type==='DEPOSIT'?'Entrée':'Sortie'}}</span>
+          <strong class="transaction-amount">{{tx.type==='DEPOSIT'?'+':'−'}}{{tx.amount|number:'1.0-0'}} FCFA</strong>
+        </article>
+      }
+    </section>
+
+    <a routerLink="/register" class="back-link"><span aria-hidden="true">←</span> Créer un autre profil</a>
+  </section>
+}

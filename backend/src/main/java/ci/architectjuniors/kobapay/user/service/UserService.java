@@ -1,79 +1,53 @@
-// Coordinates profile registration, retrieval, phone normalization, and wallet provisioning.
 package ci.architectjuniors.kobapay.user.service;
 
-// Returns both identifiers created during user onboarding.
-import ci.architectjuniors.kobapay.user.dto.CreatedUserResponse;
-// Carries the validated profile request.
 import ci.architectjuniors.kobapay.user.dto.CreateUserRequest;
-// Maps profile entities to DTOs.
-import ci.architectjuniors.kobapay.user.mapper.UserMapper;
-// Uses the user persistence port.
-import ci.architectjuniors.kobapay.user.repository.UserRepository;
-// Represents duplicate phone conflicts.
+import ci.architectjuniors.kobapay.user.dto.CreatedUserResponse;
+import ci.architectjuniors.kobapay.user.dto.UserResponse;
+import ci.architectjuniors.kobapay.user.entity.User;
 import ci.architectjuniors.kobapay.user.exception.DuplicatePhoneNumberException;
-// Represents unknown profile lookups.
 import ci.architectjuniors.kobapay.user.exception.UserNotFoundException;
-// Connects successful registration to automatic wallet creation.
+import ci.architectjuniors.kobapay.user.mapper.UserMapper;
+import ci.architectjuniors.kobapay.user.repository.UserRepository;
 import ci.architectjuniors.kobapay.wallet.service.WalletService;
-// Defines atomic registration and read-only retrieval transactions.
-import org.springframework.transaction.annotation.Transactional;
-// Provides UUID resource identifiers.
+import java.time.Clock;
 import java.util.UUID;
-// Registers this application service with Spring.
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-/** Coordinates user-domain operations and atomically creates each new wallet. */
+/** Orchestration des inscriptions, normalisations et lectures du domaine utilisateur. */
 @Service
+@RequiredArgsConstructor
 public class UserService {
-    // Persists user profiles and checks canonical phone uniqueness.
+
     private final UserRepository userRepository;
-    // Normalizes supported Cote d'Ivoire mobile formats.
     private final PhoneNumberNormalizer phoneNumberNormalizer;
-    // Maps user input and entities at the module boundary.
     private final UserMapper userMapper;
-    // Creates the wallet in the same database transaction as registration.
     private final WalletService walletService;
+    private final Clock applicationClock;
 
-    /** Receives the module ports and stateless domain mapping collaborators. */
-    public UserService(UserRepository userRepository, PhoneNumberNormalizer phoneNumberNormalizer, UserMapper userMapper, WalletService walletService) {
-        // Retains access to persisted profiles.
-        this.userRepository = userRepository;
-        // Retains the single canonical phone transformation.
-        this.phoneNumberNormalizer = phoneNumberNormalizer;
-        // Retains the profile transport mapper.
-        this.userMapper = userMapper;
-        // Retains automatic wallet provisioning.
-        this.walletService = walletService;
-    }
-
-    /** Registers a profile and its zero-balance wallet as one atomic operation. */
+    /** Enregistre le profil et son portefeuille dans une même transaction. */
     @Transactional
     public CreatedUserResponse create(CreateUserRequest request) {
-        // Canonicalizes the number before checking uniqueness or persisting it.
-        String phoneNumber = phoneNumberNormalizer.normalize(request.phoneNumber());
-        // Rejects already registered canonical numbers with a domain conflict.
-        if (userRepository.existsByPhoneNumber(phoneNumber)) {
-            // Uses the same conflict type for differently formatted duplicate inputs.
+        String canonicalPhoneNumber = phoneNumberNormalizer.normalize(request.getPhoneNumber());
+        if (userRepository.existsByPhoneNumber(canonicalPhoneNumber)) {
             throw new DuplicatePhoneNumberException();
         }
-        // Builds an entity from validated client fields and the canonical number.
-        var user = userMapper.toEntity(request, phoneNumber);
-        // Flushes now so a database-level uniqueness race is raised in this transaction.
-        var savedUser = userRepository.saveAndFlush(user);
-        // Creates the wallet before the enclosing registration transaction commits.
-        UUID walletId = walletService.createForUser(savedUser);
-        // Returns both generated ids expected by the Angular registration flow.
-        return new CreatedUserResponse(savedUser.getId(), walletId);
+
+        User user = userMapper.toEntity(request, canonicalPhoneNumber);
+        user.setRegistrationDate(applicationClock.instant());
+
+        // Le flush révèle immédiatement un doublon SQL avant la création du portefeuille lié.
+        User persistedUser = userRepository.saveAndFlush(user);
+        UUID walletId = walletService.createForUser(persistedUser);
+        return new CreatedUserResponse(persistedUser.getId(), walletId);
     }
 
-    /** Returns a profile DTO or a domain 404 for an unknown UUID. */
+    /** Retourne le DTO public du profil ou une erreur métier si son identifiant est inconnu. */
     @Transactional(readOnly = true)
-    public ci.architectjuniors.kobapay.user.dto.UserResponse get(UUID userId) {
-        // Resolves the profile and keeps entities internal to application services.
+    public UserResponse get(UUID userId) {
         return userRepository.findById(userId)
-                // Converts a missing database row into the user-specific not-found error.
                 .map(userMapper::toResponse)
-                // Uses a stable domain error for the global RFC 9457 handler.
                 .orElseThrow(UserNotFoundException::new);
     }
 }

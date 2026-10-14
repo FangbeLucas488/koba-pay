@@ -1,4 +1,2 @@
-/**
- * Réserve la frontière de la fonctionnalité portefeuille pour ses futurs packages de domaine, d'application et d'adaptateurs.
- */
+/** Module portefeuille : solde XOF, opérations simulées et accès à l’historique. */
 package ci.architectjuniors.kobapay.wallet;

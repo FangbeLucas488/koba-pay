@@ -1,13 +1,13 @@
 # Excludes downloaded JavaScript dependencies.
-**/node_modules/
+*/node_modules/
 # Excludes Angular build output.
-**/dist/
+*/dist/
 # Excludes Angular cache output.
-**/.angular/cache/
+*/.angular/cache/
 # Excludes compiled Java classes, JARs, and Maven reports.
-**/target/
+*/target/
 # Excludes machine-local database credentials while keeping .env.example tracked.
-**/.env
+*/.env
 # Excludes local logs and operating-system metadata.
 *.log
 .DS_Store

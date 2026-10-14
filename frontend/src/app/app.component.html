@@ -1,0 +1,36 @@
+<!-- L’en-tête fixe présente la marque et garde l’action principale à portée de main. -->
+<header class="site-header">
+  <div class="site-header__inner">
+    <a routerLink="/register" class="brand" aria-label="Koba Pay, accueil">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M6 10h20M6 16h14M6 22h20" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          <circle cx="23" cy="16" r="3" fill="currentColor" />
+        </svg>
+      </span>
+      <span>koba<span class="brand__accent">pay</span></span>
+    </a>
+
+    <div class="site-header__right">
+      <span class="demo-indicator"><span></span> Démonstration locale</span>
+      <a class="header-doc-link" href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noreferrer">
+        Documentation API
+      </a>
+      <a routerLink="/register" class="header-action">
+        Créer un portefeuille
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- Les pages fonctionnelles s’affichent dans une zone commune et responsive. -->
+<main class="app-main">
+  <router-outlet />
+</main>
+
+<!-- Le pied de page rappelle la portée de démonstration des mouvements financiers. -->
+<footer class="site-footer">
+  <span>© 2026 Koba-Pay</span>
+  <span>Dépôts et retraits de démonstration · Montants en XOF</span>
+</footer>

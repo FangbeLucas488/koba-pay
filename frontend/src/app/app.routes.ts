@@ -1,10 +1,11 @@
-// Les routes de fonctionnalité séparent l’onboarding utilisateur de la gestion du portefeuille.
 import {Routes} from '@angular/router';
-import {RegisterComponent} from './features/users/register.component';
-import {WalletPageComponent} from './features/wallets/wallet-page.component';
-export const routes:Routes=[
- {path:'',pathMatch:'full',redirectTo:'register'},
- {path:'register',component:RegisterComponent},
- {path:'users/:userId',component:WalletPageComponent},
- {path:'**',redirectTo:'register'}
+import { RegisterComponent } from './features/users/pages/register/register.component';
+import { WalletDashboardComponent } from './features/wallets/pages/wallet-dashboard/wallet-dashboard.component';
+
+/** Déclare les pages publiques et le parcours d’accès au portefeuille utilisateur. */
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'register' },
+  { path: 'register', component: RegisterComponent },
+  { path: 'users/:userId', component: WalletDashboardComponent },
+  { path: '**', redirectTo: 'register' },
 ];

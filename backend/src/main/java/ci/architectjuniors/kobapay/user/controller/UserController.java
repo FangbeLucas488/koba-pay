@@ -1,27 +1,22 @@
-// Exposes versioned user resources through validated HTTP request and response DTOs.
 package ci.architectjuniors.kobapay.user.controller;
 
-// Uses the registration result expected by API clients.
 import ci.architectjuniors.kobapay.user.dto.CreatedUserResponse;
-// Uses the validated registration body.
 import ci.architectjuniors.kobapay.user.dto.CreateUserRequest;
-// Uses the profile response DTO.
 import ci.architectjuniors.kobapay.user.dto.UserResponse;
-// Delegates profile behavior to the user application service.
 import ci.architectjuniors.kobapay.user.service.UserService;
-// Validates request-body fields before service invocation.
 import jakarta.validation.Valid;
-// Builds a Location header for newly created resources.
 import java.net.URI;
-// Uses UUIDs for user resource routes.
 import java.util.UUID;
-// Documents user endpoints in generated OpenAPI.
+import lombok.RequiredArgsConstructor;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
-// Groups routes by the user domain in Swagger UI.
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-// Returns explicit HTTP status and headers.
 import org.springframework.http.ResponseEntity;
-// Maps versioned REST routes.
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,37 +24,36 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Provides profile registration and retrieval without exposing user entities. */
+/** Adaptateur HTTP des routes d’inscription et de consultation des profils utilisateur. */
 @RestController
 @RequestMapping("/api/v1/users")
-@Tag(name = "Users", description = "Profile registration and lookup")
+@Tag(name = "Profils", description = "Création et consultation des profils utilisateur.")
+@RequiredArgsConstructor
 public class UserController {
-    // Coordinates registration and read operations outside the HTTP adapter.
     private final UserService userService;
 
-    /** Receives the user application service through constructor injection. */
-    public UserController(UserService userService) {
-        // Retains the single user-domain entry point for route handling.
-        this.userService = userService;
-    }
-
-    /** Creates a profile and its wallet atomically and returns HTTP 201. */
+    /** Valide la requête, crée le profil avec son portefeuille et renvoie l’adresse de la ressource. */
     @PostMapping
-    @Operation(summary = "Register a user", description = "Creates a profile and its zero-balance XOF wallet atomically.")
+    @Operation(summary = "Créer un profil", description = "Crée le profil et son portefeuille XOF à solde nul dans une transaction atomique.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Profil et portefeuille créés."),
+            @ApiResponse(responseCode = "400", description = "Les coordonnées sont absentes ou invalides.", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "Un profil existe déjà avec ce numéro.", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
     public ResponseEntity<CreatedUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
-        // Delegates input validation rules and transactional creation to the user service.
         CreatedUserResponse created = userService.create(request);
-        // Identifies the created profile in the Location response header.
-        URI location = URI.create("/api/v1/users/" + created.userId());
-        // Returns both resource identifiers with the required Created status.
+        URI location = URI.create("/api/v1/users/" + created.getUserId());
         return ResponseEntity.created(location).body(created);
     }
 
-    /** Retrieves one profile as a DTO or returns HTTP 404 for an unknown id. */
+    /** Renvoie le profil public associé à l’identifiant placé dans l’URL. */
     @GetMapping("/{userId}")
-    @Operation(summary = "Get a user", description = "Returns the public profile fields for one registered user.")
-    public UserResponse get(@PathVariable UUID userId) {
-        // Keeps HTTP concerns limited to binding the path id and returning its DTO.
+    @Operation(summary = "Consulter un profil", description = "Renvoie les champs publics du profil associé à cet identifiant.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Profil trouvé."),
+            @ApiResponse(responseCode = "404", description = "Aucun profil ne correspond à cet identifiant.", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public UserResponse get(@Parameter(description = "Identifiant UUID du profil.") @PathVariable UUID userId) {
         return userService.get(userId);
     }
 }

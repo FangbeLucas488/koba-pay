@@ -1,0 +1,128 @@
+<section class="register-layout page-enter">
+  <!-- Le panneau de marque associe les bénéfices du produit à un aperçu vivant du portefeuille. -->
+  <div class="register-hero">
+    <div class="register-hero__glow register-hero__glow--one"></div>
+    <div class="register-hero__glow register-hero__glow--two"></div>
+
+    <div class="hero-copy">
+      <span class="eyebrow eyebrow--light"><span class="eyebrow__dot"></span> Votre argent, en mouvement</span>
+      <h1>Le contrôle de votre argent <span>commence ici.</span></h1>
+      <p>Un portefeuille clair, une expérience simple et vos opérations visibles au même endroit.</p>
+    </div>
+
+    <div class="hero-benefits">
+      <div class="hero-benefit">
+        <span class="hero-benefit__icon" aria-hidden="true">↗</span>
+        <span><strong>Tout en un regard</strong><small>Solde et activité réunis</small></span>
+      </div>
+      <div class="hero-benefit">
+        <span class="hero-benefit__icon" aria-hidden="true">◷</span>
+        <span><strong>Un historique limpide</strong><small>Chaque mouvement expliqué</small></span>
+      </div>
+    </div>
+
+    <div class="wallet-preview float-card" aria-label="Aperçu illustratif du portefeuille Koba-Pay">
+      <div class="wallet-preview__top">
+        <span class="wallet-preview__brand"><span class="wallet-preview__symbol">K</span> Koba-Pay</span>
+        <span class="wallet-preview__currency">XOF</span>
+      </div>
+      <div class="wallet-preview__balance-label">Solde disponible</div>
+      <div class="wallet-preview__balance">245 000 <small>FCFA</small></div>
+      <div class="wallet-preview__bottom">
+        <div class="wallet-preview__activity">
+          <span class="wallet-preview__activity-icon">↙</span>
+          <span><strong>Dépôt reçu</strong><small>Aujourd’hui · 10:42</small></span>
+        </div>
+        <strong class="wallet-preview__amount">+ 25 000</strong>
+      </div>
+      <div class="wallet-preview__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="hero-footnote"><span class="hero-footnote__star">✦</span> Une expérience pensée pour le quotidien.</div>
+  </div>
+
+  <!-- Le formulaire rassemble les coordonnées requises et la préparation du futur accès. -->
+  <div class="register-panel">
+    <div class="register-panel__heading">
+      <div>
+        <span class="eyebrow">Commencer avec Koba-Pay</span>
+        <h2>Créez votre compte</h2>
+        <p>Quelques informations suffisent pour ouvrir votre portefeuille.</p>
+      </div>
+      <span class="step-badge"><span>01</span> Profil</span>
+    </div>
+
+    <div class="progress-track" aria-label="Étape 1 sur 2"><span></span></div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="register-form">
+      <div class="form-section-title"><span>01</span><h3>Vos informations</h3></div>
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Prénom</span>
+          <input formControlName="firstName" autocomplete="given-name" placeholder="Ex. Aïcha">
+          @if(form.controls.firstName.touched&&form.controls.firstName.hasError('required')){
+            <small class="field-error">Le prénom est obligatoire.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Nom</span>
+          <input formControlName="lastName" autocomplete="family-name" placeholder="Ex. Koné">
+          @if(form.controls.lastName.touched&&form.controls.lastName.hasError('required')){
+            <small class="field-error">Le nom est obligatoire.</small>
+          }
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Numéro de téléphone</span>
+          <span class="input-wrap">
+            <span class="input-prefix">+225</span>
+            <input formControlName="phoneNumber" autocomplete="tel" inputmode="tel" placeholder="07 12 34 56 78">
+          </span>
+          @if(form.controls.phoneNumber.touched&&form.controls.phoneNumber.hasError('required')){
+            <small class="field-error">Votre numéro est nécessaire pour créer le profil.</small>
+          }
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Adresse e-mail</span>
+          <input formControlName="email" type="email" autocomplete="email" placeholder="vous@exemple.com">
+          @if(form.controls.email.touched&&form.controls.email.invalid){
+            <small class="field-error">Saisissez une adresse e-mail valide.</small>
+          }
+        </label>
+      </div>
+
+      <div class="form-section-title form-section-title--access"><span>02</span><h3>Préparez votre accès</h3><small>Pour plus tard</small></div>
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Mot de passe</span>
+          <input formControlName="password" type="password" autocomplete="new-password" placeholder="8 caractères minimum">
+          @if(form.controls.password.touched&&form.controls.password.hasError('required')){
+            <small class="field-error">Le mot de passe est obligatoire.</small>
+          }
+          @if(form.controls.password.touched&&form.controls.password.hasError('minlength')){
+            <small class="field-error">Utilisez au moins 8 caractères.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Confirmation</span>
+          <input formControlName="passwordConfirmation" type="password" autocomplete="new-password" placeholder="Répétez le mot de passe">
+          @if(form.controls.passwordConfirmation.touched&&form.controls.passwordConfirmation.hasError('required')){
+            <small class="field-error">Confirmez votre mot de passe.</small>
+          }
+          @if(form.hasError('passwordMismatch')&&form.controls.passwordConfirmation.touched){
+            <small class="field-error">Les mots de passe ne correspondent pas.</small>
+          }
+        </label>
+      </div>
+
+      <p class="form-note"><span aria-hidden="true">ⓘ</span> Les mots de passe sont uniquement vérifiés dans ce formulaire; ils ne sont pas encore enregistrés.</p>
+      @if(error){
+        <p class="form-alert" role="alert"><span aria-hidden="true">!</span>{{error}}</p>
+      }
+      <button [disabled]="form.invalid||busy" class="button-primary" type="submit">
+        <span>{{busy?'Création en cours…':'Créer mon portefeuille'}}</span>
+        @if(busy){<span class="button-spinner" aria-hidden="true"></span>}@else{<span class="button-arrow" aria-hidden="true">→</span>}
+      </button>
+      <p class="form-caption">En continuant, vous créez un profil de démonstration Koba-Pay.</p>
+    </form>
+  </div>
+</section>

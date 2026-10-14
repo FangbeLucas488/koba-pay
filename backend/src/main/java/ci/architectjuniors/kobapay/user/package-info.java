@@ -1,4 +1,2 @@
-/**
- * Réserve la frontière de la fonctionnalité utilisateur pour ses futurs packages de domaine, d'application et d'adaptateurs.
- */
+/** Module utilisateur : inscription, validation des coordonnées et consultation des profils. */
 package ci.architectjuniors.kobapay.user;
