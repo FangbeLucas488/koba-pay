@@ -17,23 +17,26 @@ export const routes: Routes = [
     loadComponent: () =>
       import('@/features/auth/register/register').then((module) => module.Register),
   },
-  // {
-  //   path: '',
-  //   canActivate: [authGuard],
-  //   loadComponent: () => import('@/layouts/client-shell/client-shell').then((module) => module.ClientShell),
-  //   children: [
-  //     {
-  //       path: 'wallet',
-  //       title: 'Portefeuille',
-  //       loadComponent: () => import('@/features/client/my-wallet/my-wallet').then((module) => module.MyWallet),
-  //     },
-  //     {
-  //       path: 'operation',
-  //       title: 'Dépôt / Retrait',
-  //       loadComponent: () => import('@/features/client/operation/operation').then((module) => module.Operation),
-  //     },
-  //   ],
-  // },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('@/layouts/client-shell/client-shell').then((module) => module.ClientShell),
+    children: [
+      {
+        path: 'wallet',
+        title: 'Portefeuille',
+        loadComponent: () =>
+          import('@/features/client/my-wallet/my-wallet').then((module) => module.MyWallet),
+      },
+      {
+        path: 'operation',
+        title: 'Dépôt / Retrait',
+        loadComponent: () =>
+          import('@/features/client/operation/operation').then((module) => module.Operation),
+      },
+    ],
+  },
   {
     path: 'admin',
     canActivate: [adminGuard],
