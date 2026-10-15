@@ -3,7 +3,12 @@ package ci.architectesjuniors.koba_pay.user.service;
 import java.math.BigDecimal;
 import java.util.Locale;
 
+import ci.architectesjuniors.koba_pay.common.util.Identifiers;
+import ci.architectesjuniors.koba_pay.user.dto.UserUpdateRequest;
+import ci.architectesjuniors.koba_pay.user.entity.Role;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,27 +36,30 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
     private final UserMapper mapper;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
     public UserResponse create(UserRequest request) {
-        String email = normalizeEmail(request.email());
-        if (userRepository.existsByPhoneNumber(request.phoneNumber())) {
-            throw new DuplicateResourceException(PHONE_TAKEN);
-        }
-        if (userRepository.existsByEmail(email)) {
-            throw new DuplicateResourceException(EMAIL_TAKEN);
-        }
+        String phone = Identifiers.normalizePhone(request.phoneNumber());
+        String email = Identifiers.normalizeEmail(request.email());
+        if (userRepository.existsByPhoneNumber(phone)) throw new DuplicateResourceException(PHONE_TAKEN);
+        if (userRepository.existsByEmail(email)) throw new DuplicateResourceException(EMAIL_TAKEN);
 
         UserEntity user = UserEntity.builder()
                 .lastName(request.lastName().trim())
                 .firstName(request.firstName().trim())
-                .phoneNumber(request.phoneNumber())
+                .phoneNumber(phone)
                 .email(email)
+                .passwordHash(passwordEncoder.encode(request.password()))
+                .role(request.role())
                 .build();
         user.attachWallet(new WalletEntity());
-
-        return mapper.toResponse(userRepository.save(user));
+        try {
+            return mapper.toResponse(userRepository.saveAndFlush(user));
+        } catch (DataIntegrityViolationException e) {
+            throw new DuplicateResourceException("Téléphone ou email déjà utilisé");
+        }
     }
 
     @Override
@@ -68,26 +76,30 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserResponse update(Long id, UserRequest request) {
+    public UserResponse update(Long id, UserUpdateRequest request, Long actingUserId) {
         UserEntity user = findOrThrow(id);
-        String email = normalizeEmail(request.email());
-        if (userRepository.existsByPhoneNumberAndIdNot(request.phoneNumber(), id)) {
-            throw new DuplicateResourceException(PHONE_TAKEN);
-        }
-        if (userRepository.existsByEmailAndIdNot(email, id)) {
-            throw new DuplicateResourceException(EMAIL_TAKEN);
+        String phone = Identifiers.normalizePhone(request.phoneNumber());
+        String email = Identifiers.normalizeEmail(request.email());
+        if (userRepository.existsByPhoneNumberAndIdNot(phone, id)) throw new DuplicateResourceException(PHONE_TAKEN);
+        if (userRepository.existsByEmailAndIdNot(email, id)) throw new DuplicateResourceException(EMAIL_TAKEN);
+        if (id.equals(actingUserId) && request.role() != Role.ADMIN) {
+            throw new BusinessRuleException("Vous ne pouvez pas retirer votre propre rôle administrateur");
         }
 
         user.setLastName(request.lastName().trim());
         user.setFirstName(request.firstName().trim());
-        user.setPhoneNumber(request.phoneNumber());
+        user.setPhoneNumber(phone);
         user.setEmail(email);
+        user.setRole(request.role());
         return mapper.toResponse(user);
     }
 
     @Override
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, Long actingUserId) {
+        if (id.equals(actingUserId)) {
+            throw new BusinessRuleException("Vous ne pouvez pas supprimer votre propre compte");
+        }
         UserEntity user = findOrThrow(id);
         WalletEntity wallet = user.getWallet();
         if (wallet != null) {

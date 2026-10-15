@@ -1,5 +1,6 @@
 package ci.architectesjuniors.koba_pay.user.service;
 
+import ci.architectesjuniors.koba_pay.user.dto.UserUpdateRequest;
 import org.springframework.data.domain.Pageable;
 
 import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
@@ -27,7 +28,7 @@ public interface UserService {
      * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException  utilisateur inconnu
      * @throws ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException téléphone ou email pris par un autre utilisateur
      */
-    UserResponse update(Long id, UserRequest request);
+    UserResponse update(Long id, UserUpdateRequest request, Long actingUserId);
 
     /**
      * Supprime un utilisateur et son portefeuille, uniquement si le solde est nul
@@ -36,5 +37,5 @@ public interface UserService {
      * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException utilisateur inconnu
      * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException     solde non nul ou historique existant
      */
-    void delete(Long id);
+    void delete(Long id, Long actingUserId);
 }

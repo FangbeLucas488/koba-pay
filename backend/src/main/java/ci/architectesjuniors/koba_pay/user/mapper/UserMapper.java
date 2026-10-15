@@ -11,6 +11,7 @@ public class UserMapper {
     public UserResponse toResponse(UserEntity u) {
         Long walletId = u.getWallet() != null ? u.getWallet().getId() : null;
         return new UserResponse(u.getId(), u.getLastName(), u.getFirstName(), u.getPhoneNumber(), u.getEmail(),
+                u.getRole().name(),
                 u.getCreatedAt(), walletId);
     }
 }
