@@ -14,4 +14,8 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     Optional<TransactionEntity> findByReference(UUID reference);
 
     boolean existsByWalletId(Long walletId);
+
+    boolean existsByIdAndWalletUserId(Long id, Long userId);
+
+    boolean existsByReferenceAndWalletUserId(UUID reference, Long userId);
 }
