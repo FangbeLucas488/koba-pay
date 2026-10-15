@@ -2,6 +2,7 @@ package ci.architectesjuniors.koba_pay.transaction.service;
 
 import java.util.UUID;
 
+import ci.architectesjuniors.koba_pay.transaction.entity.TransactionType;
 import org.springframework.data.domain.Pageable;
 
 import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
@@ -29,7 +30,7 @@ public interface TransactionService {
     /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException référence inconnue */
     TransactionResponse getByReference(UUID reference);
 
-    PageResponse<TransactionResponse> findAll(Pageable pageable);
+    PageResponse<TransactionResponse> findAll(String search, TransactionType type, Pageable pageable);
 
     /**
      * Historique d'un portefeuille, du plus récent au plus ancien.

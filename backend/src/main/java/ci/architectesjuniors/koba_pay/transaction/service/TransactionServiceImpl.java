@@ -1,8 +1,10 @@
 package ci.architectesjuniors.koba_pay.transaction.service;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.UUID;
 
+import ci.architectesjuniors.koba_pay.transaction.entity.TransactionType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,8 +78,10 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<TransactionResponse> findAll(Pageable pageable) {
-        return PageResponse.from(transactionRepository.findAll(pageable).map(mapper::toResponse));
+    public PageResponse<TransactionResponse> findAll(String search, TransactionType type, Pageable pageable) {
+        String s = search == null ? "" : search.trim();
+        String term = s.isEmpty() ? "" : "%" + s.toLowerCase(Locale.ROOT) + "%";
+        return PageResponse.from(transactionRepository.search(type, term, pageable).map(mapper::toResponse));
     }
 
     @Override
