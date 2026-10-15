@@ -22,6 +22,7 @@ import { Badge } from '@/shared/ui/badge/badge';
 import { Icon } from '@/shared/ui/icon/icon';
 import { PageHeader } from '@/shared/ui/page-header/page-header';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { WalletNumberPipe } from '@/shared/pipes/wallet-number.pipe';
 
 /** Number of operations listed in "Transactions récentes". */
 const RECENT_TRANSACTIONS_COUNT = 6;
@@ -41,6 +42,7 @@ const TRANSACTIONS_FETCH_SIZE = 100;
     FcfaPipe,
     SignedAmountPipe,
     TransactionReferencePipe,
+    WalletNumberPipe,
   ],
   templateUrl: './my-wallet.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

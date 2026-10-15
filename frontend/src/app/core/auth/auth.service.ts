@@ -1,13 +1,28 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { map, Observable, tap, throwError } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { AuthResponse, LoginPayload, RegisterPayload } from '@/core/models/auth.model';
 import { User } from '@/core/models/user.model';
 
 const SESSION_STORAGE_KEY = 'kobapay.session';
+const SPRING_ROLE_PREFIX = 'ROLE_';
+
+/** Normalizes a backend role name: "ROLE_ADMIN", "admin" and "ADMIN" all become "ADMIN". */
+function normalizeRoleName(rawRole: unknown): string {
+  return typeof rawRole === 'string'
+    ? rawRole.trim().toUpperCase().replace(SPRING_ROLE_PREFIX, '')
+    : '';
+}
+
+/** Reads the admin flag from either a `role` string or a `roles` array. */
+function hasAdminRole(user: (User & { roles?: unknown }) | null | undefined): boolean {
+  if (!user) return false;
+  const rawRoles = [user.role, ...(Array.isArray(user.roles) ? user.roles : [])];
+  return rawRoles.some((rawRole) => normalizeRoleName(rawRole) === 'ADMIN');
+}
 
 /** Holds the authenticated session and exposes it as signals. */
 @Injectable({ providedIn: 'root' })
@@ -20,7 +35,7 @@ export class AuthService {
   readonly currentUser = computed<User | null>(() => this.session()?.user ?? null);
   readonly accessToken = computed<string | null>(() => this.session()?.accessToken ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
-  readonly isAdmin = computed(() => this.session()?.user?.role === 'ADMIN');
+  readonly isAdmin = computed(() => hasAdminRole(this.session()?.user));
 
   /**
    * Authenticates the user.
@@ -40,18 +55,9 @@ export class AuthService {
   }
 
   logout(): void {
-    const refreshToken = this.session()?.refreshToken;
-
     this.session.set(null);
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
-
-    if (refreshToken) {
-      this.http.post<void>(API_ENDPOINTS.auth.logout, { refreshToken }).subscribe({
-        error: () => {},
-      });
-    }
-
     void this.router.navigate(['/login']);
   }
 
@@ -75,19 +81,5 @@ export class AuthService {
     } catch {
       return null; // corrupted storage: behave as signed out
     }
-  }
-
-  refresh(): Observable<AuthResponse> {
-    const current = this.session();
-    if (!current) return throwError(() => new Error('Aucune session'));
-
-    return this.http
-      .post<AuthResponse>(API_ENDPOINTS.auth.refresh, { refreshToken: current.refreshToken })
-      .pipe(
-        map((response) => ({ ...response, user: response.user ?? current.user })),
-        tap((response) =>
-          this.startSession(response, localStorage.getItem(SESSION_STORAGE_KEY) !== null),
-        ),
-      );
   }
 }

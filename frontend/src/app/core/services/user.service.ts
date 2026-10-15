@@ -5,10 +5,14 @@ import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { User, UserPayload } from '@/core/models/user.model';
 
-/** Write operations on users. Reads are done with `httpResource` in the pages. */
+/** Lecture ponctuelle d'un utilisateur et opérations d'écriture. Les listes passent par `httpResource` dans les pages. */
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private readonly http = inject(HttpClient);
+
+  getById(userId: number): Observable<User> {
+    return this.http.get<User>(API_ENDPOINTS.users.byId(userId));
+  }
 
   create(payload: UserPayload): Observable<User> {
     return this.http.post<User>(API_ENDPOINTS.users.collection, payload);

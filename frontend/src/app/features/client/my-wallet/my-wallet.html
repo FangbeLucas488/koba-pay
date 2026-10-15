@@ -12,7 +12,11 @@
 </app-page-header>
 
 @if (walletStore.walletResource.error()) {
-  <app-status-message kind="error" message="Impossible de charger votre portefeuille." (retry)="reload()" />
+  <app-status-message
+    kind="error"
+    message="Impossible de charger votre portefeuille."
+    (retry)="reload()"
+  />
 } @else if (walletStore.wallet(); as wallet) {
   <!-- Balance + actions -->
   <section class="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6">
@@ -33,7 +37,7 @@
       </svg>
       <div class="relative flex items-center justify-between text-[15px] text-on-dark">
         <span>Solde disponible</span>
-        <span class="text-[14px]">Portefeuille n° {{ wallet.number }}</span>
+        <span class="text-[14px]">Portefeuille n° {{ wallet.id | walletNumber }}</span>
       </div>
       <div class="relative font-display text-[52px] font-bold tracking-[-0.02em]">
         {{ wallet.balance | fcfa }} <span class="text-[22px] font-medium text-amber-400">FCFA</span>
@@ -42,7 +46,7 @@
         <a
           routerLink="/operation"
           [queryParams]="{ mode: 'deposit' }"
-          class="btn btn-accent gap-2 px-[22px]"
+          class="btn btn-accent gap-2 px-5.5"
         >
           <app-icon name="arrow-down" [size]="18" [strokeWidth]="2.4" />
           Déposer
@@ -62,13 +66,15 @@
       <div class="card flex flex-col justify-center gap-2 p-6">
         <span class="text-[15px] text-ink-muted">Déposé ce mois-ci</span>
         <span class="font-display text-[30px] font-bold">
-          {{ monthlyDepositTotal() | fcfa }} <span class="text-base font-medium text-ink-muted">FCFA</span>
+          {{ monthlyDepositTotal() | fcfa }}
+          <span class="text-base font-medium text-ink-muted">FCFA</span>
         </span>
       </div>
       <div class="card flex flex-col justify-center gap-2 p-6">
         <span class="text-[15px] text-ink-muted">Retiré ce mois-ci</span>
         <span class="font-display text-[30px] font-bold">
-          {{ monthlyWithdrawalTotal() | fcfa }} <span class="text-base font-medium text-ink-muted">FCFA</span>
+          {{ monthlyWithdrawalTotal() | fcfa }}
+          <span class="text-base font-medium text-ink-muted">FCFA</span>
         </span>
       </div>
     </div>
@@ -78,7 +84,9 @@
   <section id="history" class="card flex flex-col">
     <div class="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4">
       <h2 class="text-section">Transactions récentes</h2>
-      <a href="#" class="inline-flex min-h-touch items-center text-[15px] font-semibold">Tout voir</a>
+      <a href="#" class="inline-flex min-h-touch items-center text-[15px] font-semibold"
+        >Tout voir</a
+      >
     </div>
 
     @if (transactionsResource.error()) {
@@ -124,8 +132,12 @@
                     {{ typeLabels[transaction.type] }}
                   </div>
                 </td>
-                <td class="px-4 py-4 text-ink-muted">{{ transaction.createdAt | date: 'dd MMM y' }}</td>
-                <td class="px-4 py-4 text-ink-muted">{{ transaction.reference | transactionReference }}</td>
+                <td class="px-4 py-4 text-ink-muted">
+                  {{ transaction.createdAt | date: 'dd MMM y' }}
+                </td>
+                <td class="px-4 py-4 text-ink-muted">
+                  {{ transaction.reference | transactionReference }}
+                </td>
                 <td class="px-4 py-4">
                   <app-badge [tone]="statusTones[transaction.status]">
                     {{ statusLabels[transaction.status] }}
