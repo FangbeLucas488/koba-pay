@@ -23,6 +23,7 @@ import { AuthBrandPanel } from '@/shared/ui/auth-brand-panel/auth-brand-panel';
 import { FieldError } from '@/shared/ui/field-error/field-error';
 import { showsError } from '@/shared/ui/field-error/field-state';
 import { Icon } from '@/shared/ui/icon/icon';
+import { Loader } from '@/shared/ui/loader/loader';
 
 interface RegisterFormModel {
   lastName: string;
@@ -43,7 +44,7 @@ const ONBOARDING_STEPS: readonly string[] = [
 
 @Component({
   selector: 'app-register',
-  imports: [FormField, RouterLink, AuthBrandPanel, FieldError, Icon],
+  imports: [FormField, RouterLink, AuthBrandPanel, FieldError, Icon, Loader],
   templateUrl: './register.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },

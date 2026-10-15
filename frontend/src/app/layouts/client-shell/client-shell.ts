@@ -47,11 +47,9 @@ const CLIENT_NAVIGATION: readonly ClientNavigationItem[] = [
   {
     label: 'Historique',
     icon: 'history',
-    route: '/wallet',
-    fragment: 'history',
+    route: '/transactions',
     activeOptions: { ...BASE_MATCH, fragment: 'exact' },
   },
-  { label: 'Mon profil', icon: 'user', route: null, activeOptions: BASE_MATCH },
 ];
 
 /** Layout of the client area: white sidebar + routed page. */
@@ -63,7 +61,7 @@ const CLIENT_NAVIGATION: readonly ClientNavigationItem[] = [
   template: `
     <nav
       aria-label="Navigation principale"
-      class="flex max-w-full min-w-0 flex-[1_1_240px] flex-col justify-between gap-8 border-r border-line bg-surface px-5 py-7"
+      class="flex max-w-full min-w-0 flex-[1_1_248px] flex-col justify-between gap-8 bg-green-950 px-5 py-7 text-white"
     >
       <div class="flex flex-col gap-8">
         <app-brand-mark variant="client" />
@@ -71,7 +69,7 @@ const CLIENT_NAVIGATION: readonly ClientNavigationItem[] = [
           @for (item of navigationItems; track item.label) {
             @if (item.route) {
               <a
-                class="nav-item nav-item-client"
+                class="nav-item nav-item-admin"
                 ariaCurrentWhenActive="page"
                 routerLinkActive
                 [routerLink]="item.route"
@@ -93,7 +91,7 @@ const CLIENT_NAVIGATION: readonly ClientNavigationItem[] = [
       </div>
       <button
         type="button"
-        class="nav-item nav-item-client w-full cursor-pointer"
+        class="nav-item nav-item-admin w-full cursor-pointer"
         (click)="authService.logout()"
       >
         <app-icon name="logout" />

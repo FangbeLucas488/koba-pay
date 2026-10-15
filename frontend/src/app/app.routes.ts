@@ -35,6 +35,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('@/features/client/operation/operation').then((module) => module.Operation),
       },
+      {
+        path: 'transactions',
+        loadComponent: () =>
+          import('./features/client/my-transactions/my-transactions').then((m) => m.MyTransactions),
+      },
     ],
   },
   {

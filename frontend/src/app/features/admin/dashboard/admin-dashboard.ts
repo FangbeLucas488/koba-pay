@@ -23,6 +23,7 @@ import { PageResponse } from '@/core/models/page.model';
 import { Wallet } from '@/core/models/wallet.model';
 import { User } from '@/core/models/user.model';
 import { Transaction } from '@/core/models/transaction.model';
+import { Loader } from '@/shared/ui/loader/loader';
 
 interface KpiCard {
   label: string;
@@ -56,6 +57,7 @@ const dayKey = (date: Date): string => `${date.getFullYear()}-${date.getMonth()}
     SignedAmountPipe,
     TransactionReferencePipe,
     WalletNumberPipe,
+    Loader,
   ],
   templateUrl: './admin-dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
