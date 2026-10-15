@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { map, Observable, tap, throwError } from 'rxjs';
 
 import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { AuthResponse, LoginPayload, RegisterPayload } from '@/core/models/auth.model';
@@ -18,9 +18,9 @@ export class AuthService {
   private readonly session = signal<AuthResponse | null>(this.restoreSession());
 
   readonly currentUser = computed<User | null>(() => this.session()?.user ?? null);
-  readonly accessToken = computed<string | null>(() => this.session()?.token ?? null);
+  readonly accessToken = computed<string | null>(() => this.session()?.accessToken ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
-  readonly isAdmin = computed(() => this.session()?.user.role === 'ADMIN');
+  readonly isAdmin = computed(() => this.session()?.user?.role === 'ADMIN');
 
   /**
    * Authenticates the user.
@@ -40,9 +40,18 @@ export class AuthService {
   }
 
   logout(): void {
+    const refreshToken = this.session()?.refreshToken;
+
     this.session.set(null);
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+
+    if (refreshToken) {
+      this.http.post<void>(API_ENDPOINTS.auth.logout, { refreshToken }).subscribe({
+        error: () => {},
+      });
+    }
+
     void this.router.navigate(['/login']);
   }
 
@@ -66,5 +75,19 @@ export class AuthService {
     } catch {
       return null; // corrupted storage: behave as signed out
     }
+  }
+
+  refresh(): Observable<AuthResponse> {
+    const current = this.session();
+    if (!current) return throwError(() => new Error('Aucune session'));
+
+    return this.http
+      .post<AuthResponse>(API_ENDPOINTS.auth.refresh, { refreshToken: current.refreshToken })
+      .pipe(
+        map((response) => ({ ...response, user: response.user ?? current.user })),
+        tap((response) =>
+          this.startSession(response, localStorage.getItem(SESSION_STORAGE_KEY) !== null),
+        ),
+      );
   }
 }

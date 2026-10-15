@@ -115,7 +115,7 @@ export class Register {
           this.authService.register({
             lastName: formValue.lastName.trim(),
             firstName: formValue.firstName.trim(),
-            phone: toInternationalPhone(formValue.phone),
+            phoneNumber: toInternationalPhone(formValue.phone),
             email: formValue.email.trim().toLowerCase(),
             password: formValue.password,
           }),

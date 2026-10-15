@@ -1,7 +1,11 @@
 <app-page-header [title]="copy().title" [subtitle]="copy().subtitle" />
 
 @if (walletStore.walletResource.error()) {
-  <app-status-message kind="error" message="Impossible de charger votre portefeuille." (retry)="walletStore.reload()" />
+  <app-status-message
+    kind="error"
+    message="Impossible de charger votre portefeuille."
+    (retry)="walletStore.reload()"
+  />
 } @else if (walletStore.wallet(); as wallet) {
   <div class="flex flex-wrap items-start gap-6">
     <!-- Form -->
@@ -55,27 +59,6 @@
         </div>
       </fieldset>
 
-      <div class="flex flex-col gap-2">
-        <label class="label" for="operation-phone">{{ copy().phoneLabel }}</label>
-        <div class="flex gap-2">
-          <span
-            class="flex h-12 flex-none items-center rounded-lg border border-input-border bg-sand-100 px-4 text-base font-medium"
-            aria-hidden="true"
-          >
-            +225
-          </span>
-          <input
-            id="operation-phone"
-            class="field min-w-0 flex-1"
-            type="tel"
-            autocomplete="tel-national"
-            placeholder="07 00 00 00 00"
-            [formField]="operationForm.phone"
-          />
-        </div>
-        <app-field-error [field]="operationForm.phone" />
-      </div>
-
       <button type="submit" class="btn btn-lg btn-primary" [disabled]="isSubmitting()">
         {{ isSubmitting() ? 'Traitement…' : copy().submitLabel }}
       </button>
@@ -87,7 +70,8 @@
         <div class="flex flex-col gap-1">
           <span class="text-[14px] text-on-dark">Solde actuel</span>
           <span class="font-display text-[32px] font-bold">
-            {{ wallet.balance | fcfa }} <span class="text-base font-medium text-amber-400">FCFA</span>
+            {{ wallet.balance | fcfa }}
+            <span class="text-base font-medium text-amber-400">FCFA</span>
           </span>
         </div>
         <div class="h-px bg-divider-on-dark"></div>

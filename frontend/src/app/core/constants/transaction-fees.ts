@@ -6,7 +6,7 @@ import { TransactionType } from '@/core/models/transaction.model';
  */
 export const TRANSACTION_FEES: Readonly<Record<TransactionType, number>> = {
   DEPOSIT: 0,
-  WITHDRAWAL: 500,
+  WITHDRAWAL: 0,
 };
 
 /** Quick-pick amounts proposed under the amount field. */

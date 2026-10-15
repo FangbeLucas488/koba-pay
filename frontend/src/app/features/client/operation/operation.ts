@@ -9,11 +9,6 @@ import { TransactionType } from '@/core/models/transaction.model';
 import { ClientWalletStore } from '@/core/services/client-wallet.store';
 import { WalletService } from '@/core/services/wallet.service';
 import { extractErrorMessage } from '@/core/utils/http-error.util';
-import {
-  IVORIAN_PHONE_PATTERN,
-  toInternationalPhone,
-  toLocalPhoneDigits,
-} from '@/core/utils/phone.util';
 import { FcfaPipe } from '@/shared/pipes/fcfa.pipe';
 import { AmountField } from '@/shared/ui/amount-field/amount-field';
 import { FieldError } from '@/shared/ui/field-error/field-error';
@@ -26,7 +21,6 @@ import { StatusMessage } from '@/shared/ui/status-message/status-message';
 interface OperationFormModel {
   amount: string;
   operatorCode: string;
-  phone: string;
 }
 
 type OperationMode = 'deposit' | 'withdrawal';
@@ -36,7 +30,6 @@ interface OperationCopy {
   title: string;
   subtitle: string;
   operatorLabel: string;
-  phoneLabel: string;
   submitLabel: string;
   totalLabel: string;
   note: string;
@@ -47,19 +40,17 @@ const OPERATION_COPY: Record<OperationMode, OperationCopy> = {
     title: 'Déposer de l’argent',
     subtitle: 'Alimentez votre portefeuille depuis votre compte Mobile Money.',
     operatorLabel: 'Déposer depuis',
-    phoneLabel: 'Numéro à débiter',
     submitLabel: 'Confirmer le dépôt',
     totalLabel: 'Montant crédité',
-    note: 'Vous validerez le paiement sur votre téléphone. Le solde est mis à jour dès la confirmation de l’opérateur.',
+    note: 'Le solde de votre portefeuille est mis à jour dès l’enregistrement du dépôt.',
   },
   withdrawal: {
     title: 'Retirer de l’argent',
     subtitle: 'Envoyez des fonds de votre portefeuille vers votre compte Mobile Money.',
     operatorLabel: 'Retirer vers',
-    phoneLabel: 'Numéro à créditer',
     submitLabel: 'Confirmer le retrait',
     totalLabel: 'Total débité',
-    note: 'Les retraits sont traités sous quelques minutes. Au-delà d’un certain montant, une validation peut être demandée.',
+    note: 'Le montant est débité immédiatement de votre portefeuille.',
   },
 };
 
@@ -104,7 +95,6 @@ export class Operation {
   private readonly operationModel = signal<OperationFormModel>({
     amount: '',
     operatorCode: MOBILE_MONEY_OPERATORS[0].code,
-    phone: '',
   });
 
   protected readonly operationForm = form(this.operationModel, (path) => {
@@ -120,12 +110,6 @@ export class Operation {
         : null;
     });
     required(path.operatorCode, { message: 'Choisissez un opérateur.' });
-    required(path.phone, { message: 'Saisissez un numéro de téléphone.' });
-    validate(path.phone, ({ value }) =>
-      !value() || IVORIAN_PHONE_PATTERN.test(toLocalPhoneDigits(value()))
-        ? null
-        : { kind: 'phone', message: 'Numéro invalide : 10 chiffres commençant par 01, 05 ou 07.' },
-    );
   });
 
   protected readonly amountValue = computed(() => Number(this.operationModel().amount) || 0);
@@ -168,13 +152,12 @@ export class Operation {
       if (!wallet) return;
       this.submissionError.set(null);
       this.isSubmitting.set(true);
-      const { amount, operatorCode, phone } = this.operationModel();
+      const { amount, operatorCode } = this.operationModel();
       try {
         await firstValueFrom(
           this.walletService.operate(wallet.id, this.transactionType(), {
             amount: Number(amount),
-            operatorCode,
-            phone: toInternationalPhone(phone),
+            description: this.buildDescription(operatorCode),
           }),
         );
         this.walletStore.reload();
@@ -185,5 +168,13 @@ export class Operation {
         this.isSubmitting.set(false);
       }
     });
+  }
+
+  /** The backend only stores a free-text label: it carries the operator, e.g. "Dépôt Orange Money". */
+  private buildDescription(operatorCode: string): string {
+    const operatorLabel =
+      MOBILE_MONEY_OPERATORS.find((operator) => operator.code === operatorCode)?.label ?? '';
+    const operationLabel = this.transactionType() === 'WITHDRAWAL' ? 'Retrait' : 'Dépôt';
+    return `${operationLabel} ${operatorLabel}`.trim();
   }
 }
