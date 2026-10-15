@@ -31,6 +31,7 @@ import { Pagination } from '@/shared/ui/pagination/pagination';
 import { SearchField } from '@/shared/ui/search-field/search-field';
 import { SegmentedControl, SegmentedOption } from '@/shared/ui/segmented-control/segmented-control';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { Loader } from '@/shared/ui/loader/loader';
 
 type RoleFilter = 'ALL' | UserRole;
 
@@ -58,6 +59,7 @@ const ROLE_FILTER_OPTIONS: readonly SegmentedOption<RoleFilter>[] = [
     SegmentedControl,
     StatusMessage,
     FcfaPipe,
+    Loader,
   ],
   templateUrl: './admin-users.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
