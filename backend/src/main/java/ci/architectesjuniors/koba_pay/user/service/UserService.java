@@ -1,6 +1,7 @@
 package ci.architectesjuniors.koba_pay.user.service;
 
 import ci.architectesjuniors.koba_pay.user.dto.UserUpdateRequest;
+import ci.architectesjuniors.koba_pay.user.entity.Role;
 import org.springframework.data.domain.Pageable;
 
 import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
@@ -20,7 +21,7 @@ public interface UserService {
     /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException utilisateur inconnu */
     UserResponse getById(Long id);
 
-    PageResponse<UserResponse> findAll(Pageable pageable);
+    PageResponse<UserResponse> findAll(String search, Role role, Pageable pageable);
 
     /**
      * Remplace les informations d'un utilisateur.
@@ -38,4 +39,5 @@ public interface UserService {
      * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException     solde non nul ou historique existant
      */
     void delete(Long id, Long actingUserId);
+
 }

@@ -3,20 +3,14 @@ package ci.architectesjuniors.koba_pay.user.controller;
 import java.net.URI;
 
 import ci.architectesjuniors.koba_pay.user.dto.UserRequest;
+import ci.architectesjuniors.koba_pay.user.entity.Role;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
@@ -64,17 +58,15 @@ public class UserController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @Operation(summary = "Lister les utilisateurs", description = "Liste paginée des utilisateurs.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Page d'utilisateurs"),
-            @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs",
-                    content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public PageResponse<UserResponse> findAll(
+            @Parameter(description = "Nom, prénom, email ou téléphone (recherche partielle)")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Filtre par rôle : USER ou ADMIN")
+            @RequestParam(required = false) Role role,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
-        return userService.findAll(pageable);
+        return userService.findAll(search, role, pageable);
     }
 
     @Operation(summary = "Consulter le profil d'un utilisateur",

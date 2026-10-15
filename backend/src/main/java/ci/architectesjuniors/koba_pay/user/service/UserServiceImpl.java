@@ -70,8 +70,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<UserResponse> findAll(Pageable pageable) {
-        return PageResponse.from(userRepository.findAll(pageable).map(mapper::toResponse));
+    public PageResponse<UserResponse> findAll(String search, Role role,Pageable pageable) {
+        String s = search == null ? "" : search.trim();
+        String term = s.isEmpty() ? "" : "%" + s.toLowerCase(Locale.ROOT) + "%";
+        String phone = "%" + s.replaceAll("\\s+", "") + "%";
+        return PageResponse.from(userRepository.search(role, term, phone, pageable).map(mapper::toResponse));
     }
 
     @Override
