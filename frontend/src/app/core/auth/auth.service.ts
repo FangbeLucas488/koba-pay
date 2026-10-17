@@ -8,6 +8,21 @@ import { AuthResponse, LoginPayload, RegisterPayload } from '@/core/models/auth.
 import { User } from '@/core/models/user.model';
 
 const SESSION_STORAGE_KEY = 'kobapay.session';
+const SPRING_ROLE_PREFIX = 'ROLE_';
+
+/** Normalizes a backend role name: "ROLE_ADMIN", "admin" and "ADMIN" all become "ADMIN". */
+function normalizeRoleName(rawRole: unknown): string {
+  return typeof rawRole === 'string'
+    ? rawRole.trim().toUpperCase().replace(SPRING_ROLE_PREFIX, '')
+    : '';
+}
+
+/** Reads the admin flag from either a `role` string or a `roles` array. */
+function hasAdminRole(user: (User & { roles?: unknown }) | null | undefined): boolean {
+  if (!user) return false;
+  const rawRoles = [user.role, ...(Array.isArray(user.roles) ? user.roles : [])];
+  return rawRoles.some((rawRole) => normalizeRoleName(rawRole) === 'ADMIN');
+}
 
 /** Holds the authenticated session and exposes it as signals. */
 @Injectable({ providedIn: 'root' })
@@ -18,9 +33,9 @@ export class AuthService {
   private readonly session = signal<AuthResponse | null>(this.restoreSession());
 
   readonly currentUser = computed<User | null>(() => this.session()?.user ?? null);
-  readonly accessToken = computed<string | null>(() => this.session()?.token ?? null);
+  readonly accessToken = computed<string | null>(() => this.session()?.accessToken ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
-  readonly isAdmin = computed(() => this.session()?.user.role === 'ADMIN');
+  readonly isAdmin = computed(() => hasAdminRole(this.session()?.user));
 
   /**
    * Authenticates the user.

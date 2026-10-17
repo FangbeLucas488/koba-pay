@@ -13,8 +13,9 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
 
-import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { PageResponse } from '@/core/models/page.model';
+import { Wallet } from '@/core/models/wallet.model';
+import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { UserListItem, UserRole } from '@/core/models/user.model';
 import { UserService } from '@/core/services/user.service';
 import { extractErrorMessage } from '@/core/utils/http-error.util';
@@ -38,7 +39,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 const ROLE_FILTER_OPTIONS: readonly SegmentedOption<RoleFilter>[] = [
   { value: 'ALL', label: 'Tous' },
-  { value: 'CLIENT', label: 'Clients' },
+  { value: 'USER', label: 'Clients' },
   { value: 'ADMIN', label: 'Administrateurs' },
 ];
 
@@ -85,6 +86,25 @@ export class AdminUsers {
     if (this.roleFilter() !== 'ALL') params['role'] = this.roleFilter();
     return { url: API_ENDPOINTS.users.collection, params };
   });
+
+  private readonly walletsResource = httpResource<PageResponse<Wallet>>(() => ({
+    url: API_ENDPOINTS.wallets.collection,
+    params: { page: 0, size: 200, sort: 'id' },
+  }));
+
+  private readonly balanceByUserId = computed(
+    () =>
+      new Map(
+        (readResourceValue(this.walletsResource)?.content ?? []).map((wallet) => [
+          wallet.userId,
+          wallet.balance,
+        ]),
+      ),
+  );
+
+  protected balanceOf(userId: number): number | null {
+    return this.balanceByUserId().get(userId) ?? null;
+  }
 
   protected readonly usersPage = computed(() => readResourceValue(this.usersResource));
 

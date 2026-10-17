@@ -45,3 +45,7 @@ springdoc:
 koba-pay:
   api:
     version: 0.2.0
+
+logging:
+  level:
+    org.springframework.security: DEBUG

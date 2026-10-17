@@ -3,19 +3,15 @@ package ci.architectesjuniors.koba_pay.transaction.controller;
 import java.net.URI;
 import java.util.UUID;
 
+import ci.architectesjuniors.koba_pay.transaction.entity.TransactionType;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
@@ -55,6 +51,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "422", description = "Solde insuffisant pour un retrait",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<TransactionResponse> create(@Valid @RequestBody TransactionCreateRequest request) {
         TransactionResponse created = transactionService.create(request);
@@ -63,12 +60,15 @@ public class TransactionController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @Operation(summary = "Lister les transactions", description = "Liste paginée de toutes les transactions (plus récentes d'abord).")
-    @ApiResponse(responseCode = "200", description = "Page de transactions")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public PageResponse<TransactionResponse> findAll(
+            @Parameter(description = "Référence ou nom de l'utilisateur (recherche partielle)")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Filtre par type : DEPOSIT ou WITHDRAWAL")
+            @RequestParam(required = false) TransactionType type,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return transactionService.findAll(pageable);
+        return transactionService.findAll(search, type, pageable);
     }
 
     @Operation(summary = "Consulter une transaction par identifiant")
@@ -78,6 +78,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "404", description = "Transaction introuvable",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
+    @PreAuthorize("hasRole('ADMIN') or @transactionSecurity.isOwner(#id, authentication)")
     @GetMapping("/{id}")
     public TransactionResponse getById(@PathVariable Long id) {
         return transactionService.getById(id);
@@ -92,6 +93,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "404", description = "Référence introuvable",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
+    @PreAuthorize("hasRole('ADMIN') or @transactionSecurity.isOwnerByReference(#reference, authentication)")
     @GetMapping("/reference/{reference}")
     public TransactionResponse getByReference(@PathVariable UUID reference) {
         return transactionService.getByReference(reference);
@@ -107,6 +109,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "404", description = "Transaction introuvable",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
+    @PreAuthorize("hasRole('ADMIN') or @transactionSecurity.isOwner(#id, authentication)")
     @PatchMapping("/{id}")
     public TransactionResponse updateDescription(@PathVariable Long id,
             @Valid @RequestBody TransactionUpdateRequest request) {
@@ -122,6 +125,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "409", description = "Transaction SUCCESS : suppression interdite",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         transactionService.delete(id);

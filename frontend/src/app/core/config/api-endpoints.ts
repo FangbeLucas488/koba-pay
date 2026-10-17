@@ -7,6 +7,8 @@ export const API_ENDPOINTS = {
   auth: {
     login: '/auth/login',
     register: '/auth/register',
+    refresh: '/auth/refresh',
+    logout: '/auth/logout',
   },
   users: {
     collection: '/users',
@@ -15,7 +17,8 @@ export const API_ENDPOINTS = {
   wallets: {
     collection: '/wallets',
     byId: (walletId: number) => `/wallets/${walletId}`,
-    byOwner: (userId: number) => `/users/${userId}/wallet`,
+    byOwner: (userId: number) => `/wallets/by-user/${userId}`,
+    balance: (walletId: number) => `/wallets/${walletId}/balance`,
     transactions: (walletId: number) => `/wallets/${walletId}/transactions`,
     deposit: (walletId: number) => `/wallets/${walletId}/deposit`,
     withdraw: (walletId: number) => `/wallets/${walletId}/withdraw`,
@@ -23,6 +26,7 @@ export const API_ENDPOINTS = {
   transactions: {
     collection: '/transactions',
     byId: (transactionId: number) => `/transactions/${transactionId}`,
+    byReference: (reference: string) => `/transactions/reference/${reference}`,
   },
   admin: {
     dashboard: '/admin/dashboard',

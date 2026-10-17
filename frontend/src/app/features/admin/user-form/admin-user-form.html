@@ -1,6 +1,8 @@
 <header class="flex flex-col gap-4">
   <nav aria-label="Fil d'Ariane" class="flex items-center gap-2 text-[15px] text-ink-muted">
-    <a routerLink="/admin/users" class="inline-flex min-h-touch items-center font-medium">Utilisateurs</a>
+    <a routerLink="/admin/users" class="inline-flex min-h-touch items-center font-medium"
+      >Utilisateurs</a
+    >
     <span aria-hidden="true">/</span>
     <span aria-current="page" class="font-semibold text-ink">
       {{ isCreation() ? 'Nouvel utilisateur' : userFullName() }}
@@ -15,7 +17,9 @@
       <div class="flex flex-col gap-0.5">
         <h1 class="text-page">{{ isCreation() ? 'Nouvel utilisateur' : userFullName() }}</h1>
         @if (user(); as currentUser) {
-          <span class="text-[15px] text-ink-muted">Inscrit(e) le {{ currentUser.createdAt | date: 'dd MMM y' }}</span>
+          <span class="text-[15px] text-ink-muted"
+            >Inscrit(e) le {{ currentUser.createdAt | date: 'dd MMM y' }}</span
+          >
         }
       </div>
     </div>
@@ -34,11 +38,19 @@
 </header>
 
 @if (userResource.error()) {
-  <app-status-message kind="error" message="Impossible de charger cet utilisateur." (retry)="userResource.reload()" />
+  <app-status-message
+    kind="error"
+    message="Impossible de charger cet utilisateur."
+    (retry)="userResource.reload()"
+  />
 } @else if (isCreation() || user()) {
   <div class="flex flex-wrap items-start gap-6">
     <!-- Form -->
-    <form class="card flex min-w-0 flex-[3_1_420px] flex-col gap-6 p-8" novalidate (submit)="onSubmit($event)">
+    <form
+      class="card flex min-w-0 flex-[3_1_420px] flex-col gap-6 p-8"
+      novalidate
+      (submit)="onSubmit($event)"
+    >
       <h2 class="text-section">Informations</h2>
 
       @if (submissionError(); as errorMessage) {
@@ -99,11 +111,11 @@
             class="field min-w-0 flex-1"
             type="tel"
             placeholder="07 00 00 00 00"
-            [class.field-error]="showsError(userForm.phone)"
-            [formField]="userForm.phone"
+            [class.field-error]="showsError(userForm.phoneNumber)"
+            [formField]="userForm.phoneNumber"
           />
         </div>
-        <app-field-error [field]="userForm.phone" />
+        <app-field-error [field]="userForm.phoneNumber" />
       </div>
 
       @if (isCreation()) {
@@ -155,22 +167,19 @@
           <div class="flex flex-col gap-1">
             <span class="text-[14px] text-on-dark">Solde du portefeuille</span>
             <span class="font-display text-4xl font-bold tracking-[-0.02em]">
-              {{ userWallet.balance | fcfa }} <span class="text-lg font-medium text-amber-400">FCFA</span>
+              {{ userWallet.balance | fcfa }}
+              <span class="text-lg font-medium text-amber-400">FCFA</span>
             </span>
           </div>
           <div class="h-px bg-divider-on-dark"></div>
           <dl class="flex flex-col gap-3 text-[15px]">
             <div class="flex justify-between gap-4">
               <dt class="text-on-dark">Portefeuille n°</dt>
-              <dd class="font-semibold">{{ userWallet.number }}</dd>
+              <dd class="font-semibold">{{ userWallet.id | walletNumber }}</dd>
             </div>
             <div class="flex justify-between gap-4">
               <dt class="text-on-dark">Créé le</dt>
               <dd class="font-semibold">{{ userWallet.createdAt | date: 'dd MMM y' }}</dd>
-            </div>
-            <div class="flex justify-between gap-4">
-              <dt class="text-on-dark">Transactions</dt>
-              <dd class="font-semibold">{{ userWallet.transactionCount }}</dd>
             </div>
           </dl>
         </div>
@@ -184,7 +193,11 @@
     <section class="card flex flex-col">
       <div class="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4">
         <h2 class="text-section">Transactions de {{ userFullName() }}</h2>
-        <a routerLink="/admin/transactions" class="inline-flex min-h-touch items-center text-[15px] font-semibold">Tout voir</a>
+        <a
+          routerLink="/admin/transactions"
+          class="inline-flex min-h-touch items-center text-[15px] font-semibold"
+          >Tout voir</a
+        >
       </div>
       @if (transactions().length === 0) {
         <app-status-message kind="empty" message="Aucune transaction pour cet utilisateur." />
@@ -202,11 +215,17 @@
             <tbody>
               @for (transaction of transactions(); track transaction.id) {
                 <tr class="table-row">
-                  <td class="px-6 py-4 text-ink-muted">{{ transaction.reference | transactionReference }}</td>
-                  <td class="px-4 py-4">
-                    <app-badge [tone]="typeTones[transaction.type]">{{ typeLabels[transaction.type] }}</app-badge>
+                  <td class="px-6 py-4 text-ink-muted">
+                    {{ transaction.reference | transactionReference }}
                   </td>
-                  <td class="px-4 py-4 text-ink-muted">{{ transaction.createdAt | date: 'dd MMM y, HH:mm' }}</td>
+                  <td class="px-4 py-4">
+                    <app-badge [tone]="typeTones[transaction.type]">{{
+                      typeLabels[transaction.type]
+                    }}</app-badge>
+                  </td>
+                  <td class="px-4 py-4 text-ink-muted">
+                    {{ transaction.createdAt | date: 'dd MMM y, HH:mm' }}
+                  </td>
                   <td class="px-6 py-4 text-right font-semibold whitespace-nowrap">
                     {{ transaction.amount | signedAmount: transaction.type }}
                   </td>

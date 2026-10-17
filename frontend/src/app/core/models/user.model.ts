@@ -1,13 +1,12 @@
-export type UserRole = 'CLIENT' | 'ADMIN';
+export type UserRole = 'USER' | 'ADMIN';
 
 export interface User {
   id: number;
   lastName: string;
   firstName: string;
   email: string;
-  phone: string;
+  phoneNumber: string;
   role: UserRole;
-  /** ISO-8601 date string. */
   createdAt: string;
 }
 
@@ -21,7 +20,7 @@ export interface UserPayload {
   lastName: string;
   firstName: string;
   email: string;
-  phone: string;
+  phoneNumber: string;
   role: UserRole;
   /** Only sent on creation, or when the admin chooses to reset the password. */
   password?: string;

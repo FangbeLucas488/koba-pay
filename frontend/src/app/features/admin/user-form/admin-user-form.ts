@@ -42,19 +42,19 @@ import { FieldError } from '@/shared/ui/field-error/field-error';
 import { showsError } from '@/shared/ui/field-error/field-state';
 import { Icon } from '@/shared/ui/icon/icon';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { WalletNumberPipe } from '@/shared/pipes/wallet-number.pipe';
 
 interface UserFormModel {
   lastName: string;
   firstName: string;
   email: string;
-  phone: string;
+  phoneNumber: string;
   role: UserRole;
-  /** Only used when creating a user. */
   password: string;
 }
 
 const ROLE_OPTIONS: readonly { value: UserRole; label: string }[] = [
-  { value: 'CLIENT', label: 'Client' },
+  { value: 'USER', label: 'Client' },
   { value: 'ADMIN', label: 'Administrateur' },
 ];
 
@@ -76,6 +76,7 @@ const USER_TRANSACTIONS_COUNT = 5;
     FcfaPipe,
     SignedAmountPipe,
     TransactionReferencePipe,
+    WalletNumberPipe,
   ],
   templateUrl: './admin-user-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,8 +126,8 @@ export class AdminUserForm {
     lastName: '',
     firstName: '',
     email: '',
-    phone: '',
-    role: 'CLIENT',
+    phoneNumber: '',
+    role: 'USER',
     password: '',
   });
 
@@ -135,8 +136,8 @@ export class AdminUserForm {
     required(path.firstName, { message: 'Saisissez les prénoms.' });
     required(path.email, { message: "Saisissez l'adresse e-mail." });
     email(path.email, { message: 'Saisissez une adresse e-mail valide.' });
-    required(path.phone, { message: 'Saisissez le numéro de téléphone.' });
-    validate(path.phone, ({ value }) =>
+    required(path.phoneNumber, { message: 'Saisissez le numéro de téléphone.' });
+    validate(path.phoneNumber, ({ value }) =>
       !value() || IVORIAN_PHONE_PATTERN.test(toLocalPhoneDigits(value()))
         ? null
         : { kind: 'phone', message: 'Numéro invalide : 10 chiffres commençant par 01, 05 ou 07.' },
@@ -167,7 +168,7 @@ export class AdminUserForm {
           lastName: user.lastName,
           firstName: user.firstName,
           email: user.email,
-          phone: formatLocalPhone(user.phone),
+          phoneNumber: formatLocalPhone(user.phoneNumber),
           role: user.role,
           password: '',
         }),
@@ -180,12 +181,19 @@ export class AdminUserForm {
     void submit(this.userForm, async () => {
       this.submissionError.set(null);
       this.isSubmitting.set(true);
-      const { lastName, firstName, email: emailAddress, phone, role, password } = this.userModel();
+      const {
+        lastName,
+        firstName,
+        email: emailAddress,
+        phoneNumber,
+        role,
+        password,
+      } = this.userModel();
       const payload = {
         lastName: lastName.trim(),
         firstName: firstName.trim(),
         email: emailAddress.trim().toLowerCase(),
-        phone: toInternationalPhone(phone),
+        phoneNumber: toInternationalPhone(phoneNumber),
         role,
         ...(this.isCreation() ? { password } : {}),
       };

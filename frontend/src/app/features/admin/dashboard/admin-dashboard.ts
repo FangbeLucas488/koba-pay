@@ -18,6 +18,11 @@ import { Avatar } from '@/shared/ui/avatar/avatar';
 import { Badge } from '@/shared/ui/badge/badge';
 import { PageHeader } from '@/shared/ui/page-header/page-header';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { WalletNumberPipe } from '@/shared/pipes/wallet-number.pipe';
+import { PageResponse } from '@/core/models/page.model';
+import { Wallet } from '@/core/models/wallet.model';
+import { User } from '@/core/models/user.model';
+import { Transaction } from '@/core/models/transaction.model';
 
 interface KpiCard {
   label: string;
@@ -33,10 +38,12 @@ interface ChartDay {
 }
 
 const WEEKDAY_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'] as const;
-/** Height in pixels of the tallest bar (chart area is 200px high). */
 const CHART_MAX_BAR_HEIGHT = 180;
 const ONE_MILLION = 1_000_000;
+const CHART_DAYS = 7;
+const SAMPLE_SIZE = 100;
 
+const dayKey = (date: Date): string => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 @Component({
   selector: 'app-admin-dashboard',
   imports: [
@@ -48,6 +55,7 @@ const ONE_MILLION = 1_000_000;
     StatusMessage,
     SignedAmountPipe,
     TransactionReferencePipe,
+    WalletNumberPipe,
   ],
   templateUrl: './admin-dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,10 +64,52 @@ const ONE_MILLION = 1_000_000;
 export class AdminDashboard {
   private readonly authService = inject(AuthService);
 
-  protected readonly overviewResource = httpResource<DashboardOverview>(() => ({
-    url: API_ENDPOINTS.admin.dashboard,
+  private readonly usersResource = httpResource<PageResponse<User>>(() => ({
+    url: API_ENDPOINTS.users.collection,
+    params: { page: 0, size: 5, sort: 'createdAt,desc' },
   }));
-  protected readonly overview = computed(() => readResourceValue(this.overviewResource));
+  private readonly walletsResource = httpResource<PageResponse<Wallet>>(() => ({
+    url: API_ENDPOINTS.wallets.collection,
+    params: { page: 0, size: 200, sort: 'id' },
+  }));
+  private readonly transactionsResource = httpResource<PageResponse<Transaction>>(() => ({
+    url: API_ENDPOINTS.transactions.collection,
+    params: { page: 0, size: SAMPLE_SIZE, sort: 'createdAt,desc' },
+  }));
+
+  private readonly users = computed(() => readResourceValue(this.usersResource));
+  private readonly wallets = computed(() => readResourceValue(this.walletsResource));
+  private readonly transactions = computed(() => readResourceValue(this.transactionsResource));
+
+  protected readonly hasError = computed(
+    () =>
+      !!this.usersResource.error() ||
+      !!this.walletsResource.error() ||
+      !!this.transactionsResource.error(),
+  );
+
+  protected reload(): void {
+    this.usersResource.reload();
+    this.walletsResource.reload();
+    this.transactionsResource.reload();
+  }
+
+  /** Même forme que l'ancien payload du dashboard, reconstruit côté front. */
+  protected readonly overview = computed(() => {
+    const users = this.users();
+    const wallets = this.wallets();
+    const transactions = this.transactions();
+    if (!users || !wallets || !transactions) return undefined;
+    return {
+      totalUsers: users.totalElements,
+      totalWallets: wallets.totalElements,
+      totalBalance: wallets.content.reduce((sum, wallet) => sum + wallet.balance, 0),
+      totalTransactions: transactions.totalElements,
+      recentUsers: users.content,
+      recentTransactions: transactions.content.slice(0, 5),
+      sample: transactions.content,
+    };
+  });
 
   protected readonly adminFullName = computed(() => {
     const user = this.authService.currentUser();
@@ -96,18 +146,27 @@ export class AdminDashboard {
     ];
   });
 
-  /** Bars are scaled so that the tallest value reaches `CHART_MAX_BAR_HEIGHT`. */
   protected readonly chartDays = computed<ChartDay[]>(() => {
-    const activity = this.overview()?.weeklyActivity ?? [];
-    const highestValue = Math.max(
-      1,
-      ...activity.flatMap((day) => [day.depositTotal, day.withdrawalTotal]),
-    );
-    const toHeight = (value: number) => Math.round((value / highestValue) * CHART_MAX_BAR_HEIGHT);
-    return activity.map((day) => ({
-      label: WEEKDAY_LABELS[new Date(day.date).getDay()],
-      depositHeight: toHeight(day.depositTotal),
-      withdrawalHeight: toHeight(day.withdrawalTotal),
+    const sample = this.overview()?.sample ?? [];
+    const today = new Date();
+    const days = Array.from({ length: CHART_DAYS }, (_, index) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() - (CHART_DAYS - 1 - index));
+      return { date, deposit: 0, withdrawal: 0 };
+    });
+    const byKey = new Map(days.map((day) => [dayKey(day.date), day]));
+    for (const transaction of sample) {
+      const day = byKey.get(dayKey(new Date(transaction.createdAt)));
+      if (!day) continue;
+      if (transaction.type === 'DEPOSIT') day.deposit += transaction.amount;
+      else day.withdrawal += transaction.amount;
+    }
+    const highest = Math.max(1, ...days.flatMap((day) => [day.deposit, day.withdrawal]));
+    const toHeight = (value: number) => Math.round((value / highest) * CHART_MAX_BAR_HEIGHT);
+    return days.map((day) => ({
+      label: WEEKDAY_LABELS[day.date.getDay()],
+      depositHeight: toHeight(day.deposit),
+      withdrawalHeight: toHeight(day.withdrawal),
     }));
   });
 

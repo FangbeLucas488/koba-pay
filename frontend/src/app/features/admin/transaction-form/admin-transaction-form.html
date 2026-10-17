@@ -1,9 +1,15 @@
 <header class="flex flex-col gap-3">
   <nav aria-label="Fil d'Ariane" class="flex items-center gap-2 text-[15px] text-ink-muted">
-    <a routerLink="/admin/transactions" class="inline-flex min-h-touch items-center font-medium">Transactions</a>
+    <a routerLink="/admin/transactions" class="inline-flex min-h-touch items-center font-medium"
+      >Transactions</a
+    >
     <span aria-hidden="true">/</span>
     <span aria-current="page" class="font-semibold text-ink">
-      {{ isConsultation() ? (viewedTransaction()?.reference ?? '' | transactionReference) : 'Nouvelle transaction' }}
+      {{
+        isConsultation()
+          ? (viewedTransaction()?.reference ?? '' | transactionReference)
+          : 'Nouvelle transaction'
+      }}
     </span>
   </nav>
   <h1 class="text-page">
@@ -12,13 +18,25 @@
 </header>
 
 @if (transactionResource.error()) {
-  <app-status-message kind="error" message="Impossible de charger cette transaction." (retry)="transactionResource.reload()" />
+  <app-status-message
+    kind="error"
+    message="Impossible de charger cette transaction."
+    (retry)="transactionResource.reload()"
+  />
 } @else if (walletsResource.error()) {
-  <app-status-message kind="error" message="Impossible de charger les portefeuilles." (retry)="walletsResource.reload()" />
+  <app-status-message
+    kind="error"
+    message="Impossible de charger les portefeuilles."
+    (retry)="walletsResource.reload()"
+  />
 } @else {
   <div class="flex flex-wrap items-start gap-6">
     <!-- Form -->
-    <form class="card flex min-w-0 flex-[3_1_420px] flex-col gap-7 p-8" novalidate (submit)="onSubmit($event)">
+    <form
+      class="card flex min-w-0 flex-[3_1_420px] flex-col gap-7 p-8"
+      novalidate
+      (submit)="onSubmit($event)"
+    >
       @if (submissionError(); as errorMessage) {
         <div class="alert-danger" role="alert">
           <app-icon name="alert-triangle" />
@@ -92,11 +110,9 @@
     <aside class="min-w-0 flex-[2_1_300px]">
       <div class="flex flex-col gap-5 rounded-2xl bg-green-950 p-7 text-white">
         <div class="flex flex-col gap-0.5">
-          <span class="text-[14px] text-on-dark">
-            Portefeuille n° {{ selectedWallet()?.number ?? viewedTransaction()?.walletNumber }}
-          </span>
+          <span class="text-[14px] text-on-dark"> Portefeuille n° {{ recapWalletNumber() }} </span>
           <span class="text-lg font-semibold">
-            {{ selectedWallet()?.ownerName ?? viewedTransaction()?.ownerName }}
+            {{ recapOwnerName() }}
           </span>
         </div>
         <div class="h-px bg-divider-on-dark"></div>

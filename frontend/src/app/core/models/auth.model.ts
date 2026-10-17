@@ -9,12 +9,15 @@ export interface LoginPayload {
 export interface RegisterPayload {
   lastName: string;
   firstName: string;
-  phone: string;
+  phoneNumber: string;
   email: string;
   password: string;
 }
 
 export interface AuthResponse {
-  token: string;
-  user: User;
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: User | null;
+  refreshToken: string;
 }

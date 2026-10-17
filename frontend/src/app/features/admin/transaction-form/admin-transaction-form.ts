@@ -13,6 +13,9 @@ import { disabled, form, FormField, required, submit, validate } from '@angular/
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { User } from '@/core/models/user.model';
+import { walletNumber } from '@/core/utils/wallet.util';
+
 import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { ADMIN_QUICK_AMOUNTS } from '@/core/constants/transaction-fees';
 import { PageResponse } from '@/core/models/page.model';
@@ -93,10 +96,28 @@ export class AdminTransactionForm {
 
   protected readonly walletsResource = httpResource<PageResponse<Wallet>>(() => ({
     url: API_ENDPOINTS.wallets.collection,
-    params: { page: 0, size: WALLET_OPTIONS_COUNT, sort: 'number' },
+    params: { page: 0, size: WALLET_OPTIONS_COUNT, sort: 'id' },
   }));
   private readonly wallets = computed(() => readResourceValue(this.walletsResource)?.content ?? []);
 
+  private readonly usersResource = httpResource<PageResponse<User>>(() => ({
+    url: API_ENDPOINTS.users.collection,
+    params: { page: 0, size: WALLET_OPTIONS_COUNT },
+  }));
+
+  private readonly ownerNames = computed(
+    () =>
+      new Map(
+        (readResourceValue(this.usersResource)?.content ?? []).map((user) => [
+          user.id,
+          `${user.firstName} ${user.lastName}`.trim(),
+        ]),
+      ),
+  );
+
+  private ownerNameOf(userId: number): string {
+    return this.ownerNames().get(userId) ?? `Utilisateur #${userId}`;
+  }
   protected readonly transactionType = signal<TransactionType>('DEPOSIT');
 
   private readonly transactionModel = signal<TransactionFormModel>({ walletId: '', amount: '' });
@@ -117,18 +138,12 @@ export class AdminTransactionForm {
   protected readonly walletOptions = computed<WalletOption[]>(() => {
     const options = this.wallets().map((wallet) => ({
       id: wallet.id,
-      label: `${wallet.number} · ${wallet.ownerName}`,
+      label: `${walletNumber(wallet.id)} · ${this.ownerNameOf(wallet.userId)}`,
     }));
     const transaction = this.viewedTransaction();
     const isMissing = transaction && !options.some((option) => option.id === transaction.walletId);
     return isMissing
-      ? [
-          ...options,
-          {
-            id: transaction.walletId,
-            label: `${transaction.walletNumber} · ${transaction.ownerName}`,
-          },
-        ]
+      ? [...options, { id: transaction.walletId, label: walletNumber(transaction.walletId) }]
       : options;
   });
 
@@ -214,4 +229,13 @@ export class AdminTransactionForm {
       }
     });
   }
+
+  protected readonly recapWalletNumber = computed(() => {
+    const id = this.selectedWallet()?.id ?? this.viewedTransaction()?.walletId;
+    return id === undefined ? '' : walletNumber(id);
+  });
+  protected readonly recapOwnerName = computed(() => {
+    const wallet = this.selectedWallet();
+    return wallet ? this.ownerNameOf(wallet.userId) : '';
+  });
 }

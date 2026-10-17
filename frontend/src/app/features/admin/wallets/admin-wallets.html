@@ -1,45 +1,25 @@
-<app-page-header title="Portefeuilles" [subtitle]="subtitle()">
-  <!-- No creation screen exists in the current design: the button is kept as in the mockup. -->
-  <a href="#" class="btn btn-primary gap-2 px-[22px]" (click)="$event.preventDefault()">
-    <app-icon name="plus" [size]="18" [strokeWidth]="2.4" />
-    Nouveau portefeuille
-  </a>
-</app-page-header>
-
-@if (deletionError(); as errorMessage) {
-  <div class="alert-danger" role="alert">
-    <app-icon name="alert-triangle" />
-    <span>{{ errorMessage }}</span>
-  </div>
-}
+<app-page-header title="Portefeuilles" [subtitle]="subtitle()" />
 
 <section class="card flex flex-col">
-  <div class="flex flex-wrap items-center gap-4 px-6 py-5">
-    <app-search-field
-      class="max-w-[480px]"
-      inputId="wallets-search"
-      label="Rechercher un portefeuille"
-      placeholder="N° de portefeuille ou propriétaire"
-      [(value)]="searchText"
-    />
-  </div>
-
   @if (walletsResource.error()) {
-    <div class="px-6 pb-6">
-      <app-status-message kind="error" message="Impossible de charger les portefeuilles." (retry)="walletsResource.reload()" />
+    <div class="p-6">
+      <app-status-message
+        kind="error"
+        message="Impossible de charger les portefeuilles."
+        (retry)="walletsResource.reload()"
+      />
     </div>
   } @else if (walletsPage(); as page) {
     @if (page.content.length === 0) {
-      <app-status-message kind="empty" message="Aucun portefeuille ne correspond à votre recherche." />
+      <app-status-message kind="empty" message="Aucun portefeuille pour le moment." />
     } @else {
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[820px] border-collapse text-[15px]">
+        <table class="w-full min-w-[720px] border-collapse text-[15px]">
           <thead>
-            <tr class="table-head border-t border-sand-100">
+            <tr class="table-head">
               <th scope="col" class="px-6 py-3 font-semibold">N°</th>
               <th scope="col" class="px-4 py-3 font-semibold">Propriétaire</th>
               <th scope="col" class="px-4 py-3 text-right font-semibold">Solde</th>
-              <th scope="col" class="px-4 py-3 text-right font-semibold">Transactions</th>
               <th scope="col" class="px-4 py-3 font-semibold">Créé le</th>
               <th scope="col" class="px-6 py-3 text-right font-semibold">Actions</th>
             </tr>
@@ -47,38 +27,35 @@
           <tbody>
             @for (wallet of page.content; track wallet.id) {
               <tr class="table-row">
-                <td class="px-6 py-3 font-semibold">{{ wallet.number }}</td>
+                <td class="px-6 py-3 font-semibold">{{ walletNumber(wallet) }}</td>
                 <td class="px-4 py-3">
                   <div class="flex items-center gap-3.5">
-                    <app-avatar [fullName]="wallet.ownerName" [size]="40" tone="soft" />
+                    <app-avatar [fullName]="ownerName(wallet)" [size]="40" tone="soft" />
                     <a
                       class="font-medium text-ink no-underline hover:text-ink"
-                      [routerLink]="['/admin/users', wallet.ownerId]"
+                      [routerLink]="['/admin/users', wallet.userId]"
                     >
-                      {{ wallet.ownerName }}
+                      {{ ownerName(wallet) }}
                     </a>
                   </div>
                 </td>
-                <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">{{ wallet.balance | fcfa }} FCFA</td>
-                <td class="px-4 py-3 text-right text-ink-2">{{ wallet.transactionCount }}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-ink-muted">{{ wallet.createdAt | date: 'dd MMM y' }}</td>
+                <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">
+                  {{ wallet.balance | fcfa }} FCFA
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-ink-muted">
+                  {{ wallet.createdAt | date: 'dd MMM y' }}
+                </td>
                 <td class="px-6 py-3">
-                  <div class="flex justify-end gap-1">
+                  <div class="flex justify-end">
                     <a
                       class="btn-icon text-ink-2 hover:text-ink-2"
-                      [routerLink]="['/admin/users', wallet.ownerId]"
-                      [attr.aria-label]="'Voir le portefeuille ' + wallet.number"
+                      [routerLink]="['/admin/users', wallet.userId]"
+                      [attr.aria-label]="
+                        'Voir le propriétaire du portefeuille ' + walletNumber(wallet)
+                      "
                     >
                       <app-icon name="eye" />
                     </a>
-                    <button
-                      type="button"
-                      class="btn-icon text-danger"
-                      [attr.aria-label]="'Supprimer le portefeuille ' + wallet.number"
-                      (click)="askDeletion(wallet)"
-                    >
-                      <app-icon name="trash" />
-                    </button>
                   </div>
                 </td>
               </tr>
@@ -86,17 +63,13 @@
           </tbody>
         </table>
       </div>
-      <app-pagination [pageIndex]="pageIndex()" [totalPages]="page.totalPages" (pageChange)="pageIndex.set($event)" />
+      <app-pagination
+        [pageIndex]="pageIndex()"
+        [totalPages]="page.totalPages"
+        (pageChange)="pageIndex.set($event)"
+      />
     }
   } @else {
     <app-status-message kind="loading" message="Chargement des portefeuilles…" />
   }
 </section>
-
-<app-confirm-dialog
-  [isOpen]="walletPendingDeletion() !== null"
-  [title]="deletionTitle()"
-  [isBusy]="isDeleting()"
-  (confirmed)="confirmDeletion()"
-  (cancelled)="walletPendingDeletion.set(null)"
-/>

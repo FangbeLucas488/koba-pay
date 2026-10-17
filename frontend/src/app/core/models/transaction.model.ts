@@ -20,10 +20,8 @@ export interface Transaction {
 /** Payload of a client deposit or withdrawal. */
 export interface OperationPayload {
   amount: number;
-  operatorCode: string;
-  phone: string;
+  description?: string;
 }
-
 /** Payload of a back-office transaction. */
 export interface AdminTransactionPayload {
   walletId: number;
