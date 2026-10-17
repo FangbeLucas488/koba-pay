@@ -22,12 +22,23 @@ import { Icon } from '@/shared/ui/icon/icon';
 import { PageHeader } from '@/shared/ui/page-header/page-header';
 import { Pagination } from '@/shared/ui/pagination/pagination';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { Loader } from '@/shared/ui/loader/loader';
 
 const PAGE_SIZE = 8;
 
 @Component({
   selector: 'app-admin-wallets',
-  imports: [DatePipe, RouterLink, Avatar, Icon, PageHeader, Pagination, StatusMessage, FcfaPipe],
+  imports: [
+    DatePipe,
+    RouterLink,
+    Avatar,
+    Icon,
+    PageHeader,
+    Pagination,
+    StatusMessage,
+    FcfaPipe,
+    Loader,
+  ],
   templateUrl: './admin-wallets.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-7' },

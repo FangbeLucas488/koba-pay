@@ -34,6 +34,7 @@ import { Pagination } from '@/shared/ui/pagination/pagination';
 import { SearchField } from '@/shared/ui/search-field/search-field';
 import { SegmentedControl, SegmentedOption } from '@/shared/ui/segmented-control/segmented-control';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { Loader } from '@/shared/ui/loader/loader';
 
 type TypeFilter = 'ALL' | TransactionType;
 
@@ -62,6 +63,7 @@ const TYPE_FILTER_OPTIONS: readonly SegmentedOption<TypeFilter>[] = [
     FcfaPipe,
     SignedAmountPipe,
     TransactionReferencePipe,
+    Loader,
   ],
   templateUrl: './admin-transactions.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

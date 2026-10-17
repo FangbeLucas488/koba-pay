@@ -39,4 +39,5 @@ public interface UserService {
      * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException     solde non nul ou historique existant
      */
     void delete(Long id, Long actingUserId);
+
 }

@@ -11,6 +11,7 @@ import { FieldError } from '@/shared/ui/field-error/field-error';
 import { showsError } from '@/shared/ui/field-error/field-state';
 import { Icon } from '@/shared/ui/icon/icon';
 import { PasswordField } from '@/shared/ui/password-field/password-field';
+import { Loader } from '@/shared/ui/loader/loader';
 
 interface LoginFormModel {
   identifier: string;
@@ -20,7 +21,7 @@ interface LoginFormModel {
 
 @Component({
   selector: 'app-login',
-  imports: [FormField, RouterLink, AuthBrandPanel, FieldError, PasswordField, Icon],
+  imports: [FormField, RouterLink, AuthBrandPanel, FieldError, PasswordField, Icon, Loader],
   templateUrl: './login.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },

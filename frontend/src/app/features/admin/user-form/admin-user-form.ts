@@ -43,6 +43,7 @@ import { showsError } from '@/shared/ui/field-error/field-state';
 import { Icon } from '@/shared/ui/icon/icon';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
 import { WalletNumberPipe } from '@/shared/pipes/wallet-number.pipe';
+import { ToastService } from '@/core/services/toast.service';
 
 interface UserFormModel {
   lastName: string;
@@ -85,6 +86,7 @@ const USER_TRANSACTIONS_COUNT = 5;
 export class AdminUserForm {
   private readonly router = inject(Router);
   private readonly userService = inject(UserService);
+  private readonly toast = inject(ToastService);
 
   /** Route parameter `:id`. Absent on the creation route. */
   readonly id = input<string | undefined>();
@@ -204,6 +206,15 @@ export class AdminUserForm {
             ? this.userService.create(payload)
             : this.userService.update(userId, payload),
         );
+        const fullName = `${payload.lastName} ${payload.firstName}`;
+        if (userId === null) {
+          this.toast.success('Utilisateur créé', `${fullName} a été ajouté.`);
+        } else {
+          this.toast.success(
+            'Modifications enregistrées',
+            `Le profil de ${fullName} a été mis à jour.`,
+          );
+        }
         await this.router.navigate(['/admin/users']);
       } catch (error) {
         this.submissionError.set(
@@ -222,10 +233,12 @@ export class AdminUserForm {
     try {
       await firstValueFrom(this.userService.delete(userId));
       this.isDeletionDialogOpen.set(false);
+      this.toast.success('Utilisateur supprimé', `${this.userFullName()} a été supprimé.`);
       await this.router.navigate(['/admin/users']);
     } catch (error) {
       this.isDeletionDialogOpen.set(false);
-      this.submissionError.set(
+      this.toast.error(
+        'Suppression impossible',
         extractErrorMessage(error, "La suppression de l'utilisateur a échoué."),
       );
     } finally {

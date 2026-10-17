@@ -3,6 +3,7 @@ import { form, FormField, required, submit, validate } from '@angular/forms/sign
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { ToastService } from '@/core/services/toast.service';
 import { CLIENT_QUICK_AMOUNTS, TRANSACTION_FEES } from '@/core/constants/transaction-fees';
 import { MOBILE_MONEY_OPERATORS } from '@/core/constants/mobile-money-operators';
 import { TransactionType } from '@/core/models/transaction.model';
@@ -17,6 +18,7 @@ import { PageHeader } from '@/shared/ui/page-header/page-header';
 import { QuickAmounts } from '@/shared/ui/quick-amounts/quick-amounts';
 import { SegmentedControl, SegmentedOption } from '@/shared/ui/segmented-control/segmented-control';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
+import { Loader } from '@/shared/ui/loader/loader';
 
 interface OperationFormModel {
   amount: string;
@@ -71,6 +73,7 @@ const MODE_OPTIONS: readonly SegmentedOption<OperationMode>[] = [
     StatusMessage,
     Icon,
     FcfaPipe,
+    Loader,
   ],
   templateUrl: './operation.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +83,7 @@ export class Operation {
   private readonly router = inject(Router);
   private readonly walletService = inject(WalletService);
   protected readonly walletStore = inject(ClientWalletStore);
+  private readonly toast = inject(ToastService);
 
   /** Bound from the `?mode=` query parameter (see `withComponentInputBinding`). */
   readonly mode = input<string | undefined>();
@@ -153,14 +157,20 @@ export class Operation {
       this.submissionError.set(null);
       this.isSubmitting.set(true);
       const { amount, operatorCode } = this.operationModel();
+      const operationType = this.transactionType();
       try {
         await firstValueFrom(
-          this.walletService.operate(wallet.id, this.transactionType(), {
+          this.walletService.operate(wallet.id, operationType, {
             amount: Number(amount),
             description: this.buildDescription(operatorCode),
           }),
         );
         this.walletStore.reload();
+        const formattedAmount = new Intl.NumberFormat('fr-FR').format(Number(amount));
+        this.toast.success(
+          operationType === 'WITHDRAWAL' ? 'Retrait effectué' : 'Dépôt effectué',
+          `${formattedAmount} FCFA ${operationType === 'WITHDRAWAL' ? 'retirés de' : 'ajoutés à'} votre portefeuille.`,
+        );
         await this.router.navigate(['/wallet']);
       } catch (error) {
         this.submissionError.set(extractErrorMessage(error, "L'opération a échoué. Réessayez."));

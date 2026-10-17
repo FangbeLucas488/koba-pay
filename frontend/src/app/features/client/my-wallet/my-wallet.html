@@ -84,7 +84,7 @@
   <section id="history" class="card flex flex-col">
     <div class="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4">
       <h2 class="text-section">Transactions récentes</h2>
-      <a href="#" class="inline-flex min-h-touch items-center text-[15px] font-semibold"
+      <a href="/transactions" class="inline-flex min-h-touch items-center text-[15px] font-semibold"
         >Tout voir</a
       >
     </div>
@@ -154,5 +154,5 @@
     }
   </section>
 } @else {
-  <app-status-message kind="loading" message="Chargement de votre portefeuille…" />
+  <app-loader message="Chargement de votre portefeuille…" />
 }
