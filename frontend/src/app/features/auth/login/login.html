@@ -1,0 +1,89 @@
+<div class="flex min-h-screen flex-wrap bg-ground">
+  <!-- Brand panel -->
+  <app-auth-brand-panel [basis]="520">
+    <div class="relative flex max-w-[480px] flex-col gap-6">
+      <h1 class="text-hero text-balance">Votre argent, là où vous en avez besoin.</h1>
+      <p class="text-lg/normal text-pretty text-on-dark">
+        Un portefeuille Mobile Money pour déposer, retirer et suivre chaque transaction en toute
+        sécurité.
+      </p>
+    </div>
+
+    <div panelFooter class="relative flex flex-wrap gap-4">
+      <div
+        class="flex w-[300px] max-w-full -rotate-2 flex-col gap-5 rounded-2xl bg-amber-400 px-6 py-5 text-ink"
+        aria-hidden="true"
+      >
+        <div class="flex items-center justify-between text-label">
+          <span>Mon portefeuille</span>
+          <app-icon name="wallet" [size]="22" />
+        </div>
+        <div class="font-display text-[30px] font-bold">
+          245 000 <span class="text-base">FCFA</span>
+        </div>
+      </div>
+    </div>
+  </app-auth-brand-panel>
+
+  <!-- Form -->
+  <section class="flex min-w-0 flex-[1_1_480px] items-center justify-center px-8 py-12">
+    <div class="flex w-full max-w-100 flex-col gap-8">
+      <div class="flex flex-col gap-2">
+        <h2 class="text-[34px] font-bold tracking-[-0.01em]">Connexion</h2>
+        <p class="text-base/normal text-ink-muted">Accédez à votre portefeuille KobaPay.</p>
+      </div>
+
+      <form class="flex flex-col gap-5" novalidate (submit)="onSubmit($event)">
+        @if (submissionError(); as errorMessage) {
+          <div class="alert-danger" role="alert">
+            <app-icon name="alert-triangle" />
+            <span>{{ errorMessage }}</span>
+          </div>
+        }
+
+        <div class="flex flex-col gap-2">
+          <label class="label" for="login-identifier">Téléphone ou e-mail</label>
+          <input
+            id="login-identifier"
+            class="field"
+            type="text"
+            autocomplete="username"
+            placeholder="07 00 00 00 00"
+            [class.field-error]="showsError(loginForm.identifier)"
+            [formField]="loginForm.identifier"
+          />
+          <app-field-error [field]="loginForm.identifier" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-baseline justify-between gap-3">
+            <label class="label" for="login-password">Mot de passe</label>
+            <a href="#" class="text-[14px] font-medium">Mot de passe oublié ?</a>
+          </div>
+          <app-password-field inputId="login-password" [formField]="loginForm.password" />
+          <app-field-error [field]="loginForm.password" />
+        </div>
+
+        <label class="flex min-h-touch cursor-pointer items-center gap-3 text-[15px]">
+          <input
+            type="checkbox"
+            class="m-0 size-5 accent-green-700"
+            [formField]="loginForm.rememberMe"
+          />
+          Rester connecté sur cet appareil
+        </label>
+
+        <button type="submit" class="btn btn-lg btn-primary w-full" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </form>
+
+      <div class="flex flex-col items-center gap-3 text-[15px] text-ink-muted">
+        <p>
+          Pas encore de compte ?
+          <a routerLink="/register" class="font-semibold">Créer un compte</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
