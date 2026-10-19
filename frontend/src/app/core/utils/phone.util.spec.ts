@@ -5,7 +5,7 @@ import {
   IVORIAN_PHONE_PATTERN,
   toInternationalPhone,
   toLocalPhoneDigits,
-} from '@core/utils/phone.util';
+} from './phone.util';
 
 describe('phone utils', () => {
   it('extracts the 10 local digits from any common notation', () => {
