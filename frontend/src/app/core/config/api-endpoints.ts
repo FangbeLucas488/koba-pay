@@ -28,6 +28,9 @@ export const API_ENDPOINTS = {
     byId: (transactionId: number) => `/transactions/${transactionId}`,
     byReference: (reference: string) => `/transactions/reference/${reference}`,
   },
+  transfers: {
+    collection: '/transfers',
+  },
   admin: {
     dashboard: '/admin/dashboard',
   },

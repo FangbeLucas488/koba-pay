@@ -1,6 +1,14 @@
 export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL';
 export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
 
+/** The other party of a transfer. The backend never exposes its email or balance. */
+export interface TransactionCounterparty {
+  userId: number;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+}
+
 export interface Transaction {
   id: number;
   /** Business reference (UUID or "TX-xxxxx"). */
@@ -13,6 +21,12 @@ export interface Transaction {
   walletId: number;
   walletNumber: string;
   ownerName: string;
+  /** Free-text label (operator for Mobile Money, optional note for a transfer). */
+  description?: string | null;
+  /** Set only for a transfer: who is on the other side. Null for a deposit or withdrawal. */
+  counterparty?: TransactionCounterparty | null;
+  /** Shared by the two legs of a transfer. Null for a deposit or withdrawal. */
+  transferReference?: string | null;
   /** ISO-8601 date string. */
   createdAt: string;
 }
@@ -22,9 +36,19 @@ export interface OperationPayload {
   amount: number;
   description?: string;
 }
+
 /** Payload of a back-office transaction. */
 export interface AdminTransactionPayload {
   walletId: number;
   type: TransactionType;
   amount: number;
+}
+
+/** Payload of a transfer to another KobaPay user (the sender is the authenticated user). */
+export interface TransferPayload {
+  /** Ivorian number, `+225` / `00225` prefix optional. */
+  recipientPhoneNumber: string;
+  /** Integer amount in FCFA (XOF has no cents). */
+  amount: number;
+  description?: string;
 }
