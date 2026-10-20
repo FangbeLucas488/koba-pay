@@ -25,7 +25,8 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "transactions", indexes = {
-        @Index(name = "idx_transactions_wallet_created", columnList = "wallet_id, created_at DESC")
+        @Index(name = "idx_transactions_wallet_created", columnList = "wallet_id, created_at DESC"),
+        @Index(name = "idx_transactions_transfer_reference", columnList = "transfer_reference")
 })
 @Getter
 @Setter
@@ -60,6 +61,21 @@ public class TransactionEntity {
 
     @Column(length = 255)
     private String description;
+
+    /**
+     * Wallet on the other side of a transfer. Null for a regular deposit or
+     * withdrawal.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counterparty_wallet_id")
+    private WalletEntity counterpartyWallet;
+
+    /**
+     * Shared by the two legs of a transfer. Null for a regular deposit or
+     * withdrawal.
+     */
+    @Column(name = "transfer_reference")
+    private UUID transferReference;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

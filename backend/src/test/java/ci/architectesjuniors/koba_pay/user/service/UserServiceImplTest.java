@@ -13,6 +13,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.mapstruct.factory.Mappers;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -111,7 +113,8 @@ class UserServiceImplTest {
     void setUp() {
         // UserMapper is a simple converter without dependencies: we use the real one
         // rather than a mock, which also tests the conversion along the way.
-        userService = new UserServiceImpl(userRepository, transactionRepository, new UserMapper(), passwordEncoder);
+        userService = new UserServiceImpl(userRepository, transactionRepository,
+                Mappers.getMapper(UserMapper.class), passwordEncoder);
     }
 
     // ------------------------------------------------------------------

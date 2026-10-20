@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.mapstruct.factory.Mappers;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -79,7 +80,7 @@ class TransactionServiceImplTest {
     @BeforeEach
     void setUp() {
         transactionService = new TransactionServiceImpl(
-                transactionRepository, walletRepository, new TransactionMapper());
+                transactionRepository, walletRepository, Mappers.getMapper(TransactionMapper.class));
     }
 
     // ------------------------------------------------------------------

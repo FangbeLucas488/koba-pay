@@ -25,16 +25,16 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByPhoneNumber(String phoneNumber);
 
     @Query("""
-        SELECT u FROM UserEntity u
-        WHERE (:role IS NULL OR u.role = :role)
-          AND (:term = ''
-               OR LOWER(CONCAT(u.lastName, ' ', u.firstName)) LIKE :term
-               OR LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE :term
-               OR LOWER(u.email) LIKE :term
-               OR u.phoneNumber LIKE :phone)
-        """)
+            SELECT u FROM UserEntity u
+            WHERE (:role IS NULL OR u.role = :role)
+              AND (:term = ''
+                   OR LOWER(CONCAT(u.lastName, ' ', u.firstName)) LIKE :term
+                   OR LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE :term
+                   OR LOWER(u.email) LIKE :term
+                   OR u.phoneNumber LIKE :phone)
+            """)
     Page<UserEntity> search(@Param("role") Role role,
-                            @Param("term") String term,
-                            @Param("phone") String phone,
-                            Pageable pageable);
+            @Param("term") String term,
+            @Param("phone") String phone,
+            Pageable pageable);
 }

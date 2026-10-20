@@ -8,15 +8,18 @@ import ci.architectesjuniors.koba_pay.transaction.entity.TransactionStatus;
 import ci.architectesjuniors.koba_pay.transaction.entity.TransactionType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Transaction sur un portefeuille")
+@Schema(description = "Transaction on a wallet")
 public record TransactionResponse(
-        @Schema(example = "100") Long id,
-        @Schema(description = "Référence unique publique", example = "3f2b8c1e-5d4a-4e9b-8a7c-1d2e3f4a5b6c") UUID reference,
-        @Schema(example = "1") Long walletId,
-        TransactionType type,
-        TransactionStatus status,
-        @Schema(description = "Montant en XOF", example = "5000") BigDecimal amount,
-        @Schema(description = "Solde du portefeuille après l'opération", example = "15000") BigDecimal balanceAfter,
-        @Schema(example = "Dépôt Orange Money") String description,
-        Instant createdAt) {
+                @Schema(example = "100") Long id,
+                @Schema(description = "Unique public reference", example = "3f2b8c1e-5d4a-4e9b-8a7c-1d2e3f4a5b6c") UUID reference,
+                @Schema(example = "1") Long walletId,
+                TransactionType type,
+                TransactionStatus status,
+                @Schema(description = "Amount in XOF", example = "5000") BigDecimal amount,
+                @Schema(description = "Wallet balance after the operation", example = "15000") BigDecimal balanceAfter,
+                @Schema(example = "Orange Money deposit") String description,
+                Instant createdAt,
+                @Schema(description = "Reference shared by the two legs of a transfer; null for a regular deposit or withdrawal", nullable = true) UUID transferReference,
+                @Schema(description = "Other party of a transfer: the recipient on a WITHDRAWAL, the sender on a DEPOSIT; "
+                                + "null for a regular deposit or withdrawal", nullable = true) TransactionCounterparty counterparty) {
 }
