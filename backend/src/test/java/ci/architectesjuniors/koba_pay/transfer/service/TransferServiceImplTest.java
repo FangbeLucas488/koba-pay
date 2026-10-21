@@ -130,7 +130,11 @@ class TransferServiceImplTest {
 
     private static TransactionResponse buildResponse(Long id, Long walletId, TransactionType type) {
         return new TransactionResponse(id, UUID.randomUUID(), walletId, type, TransactionStatus.SUCCESS,
-                AMOUNT, BigDecimal.ZERO, DESCRIPTION, Instant.now(), null, null);
+                AMOUNT, BigDecimal.ZERO, DESCRIPTION, Instant.now(),
+                null,   // transferReference
+                null,   // counterparty
+                null,   // reversedAt
+                null);  // reversalOfTransferReference
     }
 
     // -------------------------------------------------------------------------

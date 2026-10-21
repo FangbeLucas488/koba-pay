@@ -107,7 +107,8 @@ class WalletServiceImplTest {
     // ------------------------------------------------------------------
     private TransactionResponse transactionResponse(TransactionType type) {
         return new TransactionResponse(100L, UUID.randomUUID(), 1L, type, TransactionStatus.SUCCESS,
-                new BigDecimal("1000"), new BigDecimal("3500"), "test", Instant.now(), null, null);
+                new BigDecimal("1000"), new BigDecimal("3500"), "test", Instant.now(),
+                null, null, null, null);
     }
 
     // ==================================================================

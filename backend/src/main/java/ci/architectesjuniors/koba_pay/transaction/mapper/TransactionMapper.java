@@ -18,6 +18,8 @@ public interface TransactionMapper {
      */
     @Mapping(target = "walletId", source = "wallet.id")
     @Mapping(target = "counterparty", source = "counterpartyWallet")
+    @Mapping(target = "ownerName",
+            expression = "java(transaction.getWallet().getUser().getLastName() + \" \" + transaction.getWallet().getUser().getFirstName())")
     TransactionResponse toResponse(TransactionEntity transaction);
 
     /**

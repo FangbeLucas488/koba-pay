@@ -62,6 +62,14 @@ public class TransactionEntity {
     @Column(length = 255)
     private String description;
 
+    /** Set on both legs of a transfer once it has been reversed. Null otherwise. */
+    @Column(name = "reversed_at")
+    private Instant reversedAt;
+
+    /** Set only on the legs created by a reversal: reference of the transfer they cancel. */
+    @Column(name = "reversal_of_transfer_reference")
+    private UUID reversalOfTransferReference;
+
     /**
      * Wallet on the other side of a transfer. Null for a regular deposit or
      * withdrawal.

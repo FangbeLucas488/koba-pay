@@ -83,7 +83,11 @@ class TransactionControllerTest {
         private static final TransactionResponse SAMPLE_TRANSACTION = new TransactionResponse(
                 100L, TRANSACTION_REFERENCE, 1L, TransactionType.DEPOSIT, TransactionStatus.SUCCESS,
                 new BigDecimal("1000"), new BigDecimal("3500"), "Deposit",
-                Instant.parse("2026-10-07T10:00:00Z"), null, null);
+                Instant.parse("2026-10-07T10:00:00Z"),
+                null,   // transferReference
+                null,   // counterparty
+                null,   // reversedAt
+                null);  // reversalOfTransferReference
         @Mock
         private TransactionService transactionService;
 

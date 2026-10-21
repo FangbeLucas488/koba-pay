@@ -28,4 +28,9 @@ public interface WalletRepository extends JpaRepository<WalletEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT w FROM WalletEntity w WHERE w.user.id IN :userIds ORDER BY w.id")
     List<WalletEntity> findAllByUserIdInForUpdate(@Param("userIds") Collection<Long> userIds);
+
+    /** Locks the given wallets, ordered by id so concurrent operations never deadlock. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select w from WalletEntity w where w.id in :walletIds order by w.id")
+    List<WalletEntity> findAllByIdInForUpdate(@Param("walletIds") Collection<Long> walletIds);
 }
