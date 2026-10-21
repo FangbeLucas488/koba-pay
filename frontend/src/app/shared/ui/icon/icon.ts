@@ -1,34 +1,94 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideArrowDown,
+  lucideArrowLeftRight,
+  lucideArrowUp,
+  lucideBell,
+  lucideEye,
+  lucideEyeOff,
+  lucideHistory,
+  lucideLayoutGrid,
+  lucideLogOut,
+  lucidePencil,
+  lucidePlus,
+  lucideSearch,
+  lucideTrash2,
+  lucideTriangleAlert,
+  lucideUndo2,
+  lucideUser,
+  lucideUsers,
+  lucideWallet,
+  lucideWalletCards,
+} from '@ng-icons/lucide';
 
-import { ICON_PATHS, IconName } from '@/shared/ui/icon/icon-paths';
+const ICON_MAP = {
+  plus: 'lucidePlus',
+  eye: 'lucideEye',
+  'eye-off': 'lucideEyeOff',
+  trash: 'lucideTrash2',
+  'alert-triangle': 'lucideTriangleAlert',
+  undo: 'lucideUndo2',
+  search: 'lucideSearch',
+  wallet: 'lucideWallet',
+  'wallet-admin': 'lucideWalletCards',
+  'arrow-down': 'lucideArrowDown',
+  'arrow-up': 'lucideArrowUp',
+  bell: 'lucideBell',
+  grid: 'lucideLayoutGrid',
+  history: 'lucideHistory',
+  logout: 'lucideLogOut',
+  pencil: 'lucidePencil',
+  swap: 'lucideArrowLeftRight',
+  user: 'lucideUser',
+  users: 'lucideUsers',
+} as const;
 
-/** Decorative stroke icon. Color comes from `currentColor`. */
+export type IconName = keyof typeof ICON_MAP;
+
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'inline-flex shrink-0' },
-  template: `
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      [attr.width]="size()"
-      [attr.height]="size()"
-      [attr.stroke-width]="strokeWidth()"
-    >
-      @for (pathData of paths(); track $index) {
-        <path [attr.d]="pathData" />
-      }
-    </svg>
+  imports: [NgIcon],
+  viewProviders: [
+    provideIcons({
+      lucideArrowDown,
+      lucideArrowLeftRight,
+      lucideArrowUp,
+      lucideBell,
+      lucideEye,
+      lucideEyeOff,
+      lucideHistory,
+      lucideLayoutGrid,
+      lucideLogOut,
+      lucidePencil,
+      lucidePlus,
+      lucideSearch,
+      lucideTrash2,
+      lucideTriangleAlert,
+      lucideUndo2,
+      lucideUser,
+      lucideUsers,
+      lucideWallet,
+      lucideWalletCards,
+    }),
+  ],
+  template: `<ng-icon
+    [name]="iconName()"
+    [size]="size().toString()"
+    [strokeWidth]="strokeWidth()"
+  />`,
+  styles: `
+    :host {
+      display: inline-flex;
+      line-height: 0;
+    }
   `,
 })
 export class Icon {
   readonly name = input.required<IconName>();
-  readonly size = input(20);
-  readonly strokeWidth = input(2);
+  readonly size = input<number>(20);
+  readonly strokeWidth = input<number>(1.8);
 
-  protected readonly paths = computed<readonly string[]>(() => ICON_PATHS[this.name()]);
+  protected readonly iconName = computed(() => ICON_MAP[this.name()]);
 }

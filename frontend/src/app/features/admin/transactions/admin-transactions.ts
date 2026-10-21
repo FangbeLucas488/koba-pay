@@ -35,6 +35,8 @@ import { SearchField } from '@/shared/ui/search-field/search-field';
 import { SegmentedControl, SegmentedOption } from '@/shared/ui/segmented-control/segmented-control';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
 import { Loader } from '@/shared/ui/loader/loader';
+import { ReverseTransferDialog } from '@/shared/ui/reverse-transfer-dialog/reverse-transfer-dialog';
+import { WalletNumberPipe } from '../../../shared/pipes/wallet-number.pipe';
 
 type TypeFilter = 'ALL' | TransactionType;
 
@@ -64,6 +66,7 @@ const TYPE_FILTER_OPTIONS: readonly SegmentedOption<TypeFilter>[] = [
     SignedAmountPipe,
     TransactionReferencePipe,
     Loader,
+    ReverseTransferDialog,
   ],
   templateUrl: './admin-transactions.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +74,7 @@ const TYPE_FILTER_OPTIONS: readonly SegmentedOption<TypeFilter>[] = [
 })
 export class AdminTransactions {
   private readonly transactionService = inject(TransactionService);
+  protected readonly transactionToReverse = signal<Transaction | null>(null);
 
   protected readonly searchText = signal('');
   protected readonly typeFilter = signal<TypeFilter>('ALL');
@@ -80,6 +84,19 @@ export class AdminTransactions {
     toObservable(this.searchText).pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged()),
     { initialValue: '' },
   );
+
+  /**
+   * Only the sender-side leg of a transfer can be reversed, once, and never a reversal itself.
+   * The "last transaction of the sender" rule is enforced by the backend (409 otherwise).
+   */
+  protected canReverse(transaction: Transaction): boolean {
+    return (
+      transaction.type === 'WITHDRAWAL' &&
+      !!transaction.transferReference &&
+      !transaction.reversedAt &&
+      !transaction.reversalOfTransferReference
+    );
+  }
 
   protected readonly transactionsResource = httpResource<PageResponse<Transaction>>(() => {
     const params: Record<string, string | number> = {

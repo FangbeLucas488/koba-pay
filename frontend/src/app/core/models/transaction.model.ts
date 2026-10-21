@@ -27,6 +27,10 @@ export interface Transaction {
   counterparty?: TransactionCounterparty | null;
   /** Shared by the two legs of a transfer. Null for a deposit or withdrawal. */
   transferReference?: string | null;
+  /** ISO-8601 date. Set once the transfer this transaction belongs to has been reversed. */
+  reversedAt?: string | null;
+  /** Set only on transactions created by a reversal: reference of the transfer they cancel. */
+  reversalOfTransferReference?: string | null;
   /** ISO-8601 date string. */
   createdAt: string;
 }

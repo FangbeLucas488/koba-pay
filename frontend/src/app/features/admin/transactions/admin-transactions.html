@@ -74,7 +74,6 @@
             <tr class="table-head border-t border-sand-100">
               <th scope="col" class="px-6 py-3 font-semibold">N°</th>
               <th scope="col" class="px-4 py-3 font-semibold">Utilisateur</th>
-              <th scope="col" class="px-4 py-3 font-semibold">Portefeuille</th>
               <th scope="col" class="px-4 py-3 font-semibold">Type</th>
               <th scope="col" class="px-4 py-3 font-semibold">Date</th>
               <th scope="col" class="px-4 py-3 text-right font-semibold">Montant</th>
@@ -88,7 +87,6 @@
                   {{ transaction.reference | transactionReference }}
                 </td>
                 <td class="px-4 py-3.5 font-medium">{{ transaction.ownerName }}</td>
-                <td class="px-4 py-3.5 text-ink-muted">{{ transaction.walletNumber }}</td>
                 <td class="px-4 py-3.5">
                   <app-badge [tone]="typeTones[transaction.type]">{{
                     typeLabels[transaction.type]
@@ -102,6 +100,15 @@
                 </td>
                 <td class="px-6 py-2">
                   <div class="flex justify-end gap-1">
+                    @if (canReverse(transaction)) {
+                      <button
+                        type="button"
+                        class="btn btn-secondary"
+                        (click)="transactionToReverse.set(transaction)"
+                      >
+                        <app-icon name="undo" />
+                      </button>
+                    }
                     <a
                       class="btn-icon text-ink-2 hover:text-ink-2"
                       [routerLink]="['/admin/transactions', transaction.id]"
@@ -141,4 +148,9 @@
   [isBusy]="isDeleting()"
   (confirmed)="confirmDeletion()"
   (cancelled)="transactionPendingDeletion.set(null)"
+/>
+<app-reverse-transfer-dialog
+  [transaction]="transactionToReverse()"
+  (closed)="transactionToReverse.set(null)"
+  (reversed)="transactionsResource.reload()"
 />

@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
   },
   transfers: {
     collection: '/transfers',
+    reversal: (transferReference: string) => `/transfers/${transferReference}/reversal`,
   },
   admin: {
     dashboard: '/admin/dashboard',
