@@ -8,58 +8,39 @@ import ci.architectesjuniors.koba_pay.auth.dto.RegisterRequest;
 public interface AuthService {
 
     /**
-     * Crée le compte (rôle USER) et son portefeuille (0 XOF), puis connecte
-     * l'utilisateur (accessToken + refreshToken).
+     * Creates the account (USER role) and its wallet (0 XOF), then logs the
+     * user in (accessToken + refreshToken).
      *
      * @throws ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException
-     *                                                                                    téléphone
-     *                                                                                    ou
-     *                                                                                    email
-     *                                                                                    déjà
-     *                                                                                    utilisé
+     *         phone number or email already in use
      */
     AuthResponse register(RegisterRequest request);
 
     /**
-     * Authentifie par téléphone ou email (accessToken + refreshToken).
+     * Authenticates by phone number or email (accessToken + refreshToken).
      *
      * @throws ci.architectesjuniors.koba_pay.common.exception.InvalidCredentialsException
-     *                                                                                     identifiants
-     *                                                                                     invalides
-     *                                                                                     (message
-     *                                                                                     volontairement
-     *                                                                                     générique)
+     *         invalid credentials (message deliberately generic)
      * @throws ci.architectesjuniors.koba_pay.common.exception.TooManyAttemptsException
-     *                                                                                     compte
-     *                                                                                     temporairement
-     *                                                                                     verrouillé
+     *         account temporarily locked
      */
     AuthResponse login(LoginRequest request);
 
     /**
-     * Échange un refresh token valide contre un nouvel accessToken ET un nouveau
+     * Exchanges a valid refresh token for a new accessToken AND a new
      * refresh token
-     * (rotation : l'ancien devient inutilisable). Évite à l'utilisateur de se
-     * reconnecter
-     * quand son accessToken expire.
+     * (rotation: the old one becomes unusable). Saves the user from logging in
+     * again
+     * when their accessToken expires.
      *
      * @throws ci.architectesjuniors.koba_pay.common.exception.InvalidRefreshTokenException
-     *                                                                                      token
-     *                                                                                      inconnu,
-     *                                                                                      expiré,
-     *                                                                                      déjà
-     *                                                                                      utilisé
-     *                                                                                      ou
-     *                                                                                      utilisateur
-     *                                                                                      supprimé
+     *         unknown, expired or already used token, or deleted user
      */
     AuthResponse refresh(RefreshRequest request);
 
     /**
-     * Déconnecte l'utilisateur en révoquant sa session (tous les refresh tokens
-     * associés).
-     * Sans erreur si le token est inconnu : appeler deux fois le logout est sans
-     * danger.
+     * Logs the user out by revoking their session (all associated refresh tokens).
+     * No error if the token is unknown: calling logout twice is harmless.
      */
     void logout(String refreshToken);
 }

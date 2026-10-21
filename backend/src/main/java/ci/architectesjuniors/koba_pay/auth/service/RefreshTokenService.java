@@ -18,16 +18,16 @@ import ci.architectesjuniors.koba_pay.common.exception.InvalidRefreshTokenExcept
 import lombok.RequiredArgsConstructor;
 
 /**
- * Gère le cycle de vie des refresh tokens :
- * émission (login) -> rotation (refresh) -> révocation (logout).
+ * Manages the lifecycle of refresh tokens:
+ * issuance (login) -> rotation (refresh) -> revocation (logout).
  */
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
     /**
-     * Générateur aléatoire cryptographiquement sûr (jamais java.util.Random pour un
-     * secret !).
+     * Cryptographically secure random generator (never java.util.Random for a
+     * secret!).
      */
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -35,14 +35,14 @@ public class RefreshTokenService {
     private final RefreshTokenProperties props;
 
     /**
-     * Résultat d'une rotation : à qui appartient le token + le nouveau token brut à
-     * renvoyer.
+     * Result of a rotation: who owns the token + the new raw token to send
+     * back.
      */
     public record Rotation(Long userId, String newRawToken) {
     }
 
     /**
-     * Appelé au login/register : démarre une NOUVELLE session (nouvelle famille).
+     * Called on login/register: starts a NEW session (new family).
      */
     @Transactional
     public String issue(Long userId) {
@@ -50,21 +50,21 @@ public class RefreshTokenService {
     }
 
     /**
-     * Échange un refresh token valide contre un nouveau (rotation).
+     * Exchanges a valid refresh token for a new one (rotation).
      *
-     * noRollbackFor est CRUCIAL : en cas de réutilisation détectée on révoque la
-     * famille
-     * PUIS on lance une exception. Sans cette option, Spring annulerait la
-     * révocation
-     * (rollback) et l'attaquant garderait l'accès.
+     * noRollbackFor is CRUCIAL: when a reuse is detected we revoke the
+     * family
+     * THEN throw an exception. Without this option, Spring would cancel the
+     * revocation
+     * (rollback) and the attacker would keep access.
      */
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public Rotation rotate(String rawToken) {
         RefreshToken current = repository.findByTokenHash(hash(rawToken))
                 .orElseThrow(InvalidRefreshTokenException::new);
 
-        // Token déjà consommé : soit un bug client, soit un vol. Par prudence on coupe
-        // la session entière.
+        // Token already consumed: either a client bug or a theft. To be safe we cut
+        // the entire session.
         if (current.isRevoked()) {
             repository.revokeFamily(current.getFamilyId());
             throw new InvalidRefreshTokenException();
@@ -73,14 +73,14 @@ public class RefreshTokenService {
             throw new InvalidRefreshTokenException();
         }
 
-        // Usage unique : l'ancien token ne marchera plus jamais.
+        // Single use: the old token will never work again.
         current.setRevoked(true);
         String next = create(current.getUserId(), current.getFamilyId());
         return new Rotation(current.getUserId(), next);
     }
 
     /**
-     * Logout : révoque toute la session. Silencieux si le token est inconnu
+     * Logout: revokes the whole session. Silent if the token is unknown
      * (idempotent).
      */
     @Transactional
@@ -90,30 +90,30 @@ public class RefreshTokenService {
     }
 
     private String create(Long userId, String familyId) {
-        // 32 octets aléatoires = 256 bits, impossible à deviner. Encodé en Base64URL
-        // pour voyager en JSON/HTTP.
+        // 32 random bytes = 256 bits, impossible to guess. Encoded in Base64URL
+        // to travel safely in JSON/HTTP.
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
         RefreshToken entity = new RefreshToken();
-        entity.setTokenHash(hash(raw)); // on stocke le hash, pas la valeur brute
+        entity.setTokenHash(hash(raw)); // we store the hash, not the raw value
         entity.setUserId(userId);
         entity.setFamilyId(familyId);
         entity.setCreatedAt(Instant.now());
         entity.setExpiresAt(Instant.now().plus(props.expiration()));
         entity.setRevoked(false);
         repository.save(entity);
-        return raw; // la seule fois où la valeur brute existe : on la renvoie au client
+        return raw; // the only time the raw value exists: we send it back to the client
     }
 
-    /** SHA-256 en hexadécimal. Visible du package pour les tests. */
+    /** SHA-256 in hexadecimal. Package-visible for tests. */
     static String hash(String raw) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 indisponible", e); // ne peut pas arriver sur une JVM standard
+            throw new IllegalStateException("SHA-256 indisponible", e); // cannot happen on a standard JVM
         }
     }
 }

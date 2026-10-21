@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.user.dto;
 
 import ci.architectesjuniors.koba_pay.common.validation.Patterns;
@@ -9,28 +10,28 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "Données de mise à jour complète d'un utilisateur (PUT). Le mot de passe n'est pas modifiable ici.")
+@Schema(description = "Complete user update data (PUT). The password cannot be changed here.")
 public record UserUpdateRequest(
-        @Schema(description = "Nom de famille", example = "Kouassi", maxLength = 100)
-        @NotBlank(message = "Le nom est obligatoire")
-        @Size(max = 100, message = "Le nom ne doit pas dépasser 100 caractères") String lastName,
+        @Schema(description = "Last name", example = "Kouassi", maxLength = 100)
+        @NotBlank(message = "Last name is required")
+        @Size(max = 100, message = "Last name must not exceed 100 characters") String lastName,
 
-        @Schema(description = "Prénom", example = "Yoann", maxLength = 100)
-        @NotBlank(message = "Le prénom est obligatoire")
-        @Size(max = 100, message = "Le prénom ne doit pas dépasser 100 caractères") String firstName,
+        @Schema(description = "First name", example = "Yoann", maxLength = 100)
+        @NotBlank(message = "First name is required")
+        @Size(max = 100, message = "First name must not exceed 100 characters") String firstName,
 
-        @Schema(description = "Téléphone au format Côte d'Ivoire : +225 suivi de 10 chiffres (unique)",
+        @Schema(description = "Phone number in Ivory Coast format: +225 followed by 10 digits (unique)",
                 example = "+2250712345678", pattern = "^\\+225\\d{10}$")
-        @NotBlank(message = "Le numéro de téléphone est obligatoire")
-        @Pattern(regexp = Patterns.PHONE_CI, message = "Format attendu : +225 suivi de 10 chiffres") String phoneNumber,
+        @NotBlank(message = "Phone number is required")
+        @Pattern(regexp = Patterns.PHONE_CI, message = "Expected format: +225 followed by 10 digits") String phoneNumber,
 
-        @Schema(description = "Adresse email (unique, stockée en minuscules)",
+        @Schema(description = "Email address (unique, stored in lowercase)",
                 example = "yoann@mail.ci", maxLength = 255)
-        @NotBlank(message = "L'email est obligatoire")
-        @Email(message = "Email invalide")
-        @Size(max = 255, message = "L'email ne doit pas dépasser 255 caractères") String email,
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email address")
+        @Size(max = 255, message = "Email must not exceed 255 characters") String email,
 
-        @Schema(description = "Rôle du compte. Un administrateur ne peut pas retirer son propre rôle ADMIN.",
+        @Schema(description = "Account role. An administrator cannot remove their own ADMIN role.",
                 example = "USER", allowableValues = {"USER", "ADMIN"})
-        @NotNull(message = "Le rôle est obligatoire") Role role) {
+        @NotNull(message = "Role is required") Role role) {
 }

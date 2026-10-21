@@ -32,24 +32,24 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/wallets")
 @RequiredArgsConstructor
-@Tag(name = "Wallets", description = "Portefeuilles, solde, dépôts et retraits")
+@Tag(name = "Wallets", description = "Wallets, balances, deposits, and withdrawals")
 public class WalletController {
 
         private final WalletService walletService;
 
-        @Operation(summary = "Lister les portefeuilles", description = "Liste paginée des portefeuilles.")
-        @ApiResponse(responseCode = "200", description = "Page de portefeuilles")
+        @Operation(summary = "List wallets", description = "Paginated list of wallets.")
+        @ApiResponse(responseCode = "200", description = "Page of wallets")
         @PreAuthorize("hasRole('ADMIN')")
         @GetMapping
         public PageResponse<WalletResponse> findAll(
-                        @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+                @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
                 return walletService.findAll(pageable);
         }
 
-        @Operation(summary = "Consulter un portefeuille")
+        @Operation(summary = "Retrieve a wallet")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Portefeuille trouvé", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Portefeuille introuvable", content = @Content(schema = @Schema(implementation = ApiError.class)))
+                @ApiResponse(responseCode = "200", description = "Wallet found", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
+                @ApiResponse(responseCode = "404", description = "Wallet not found", content = @Content(schema = @Schema(implementation = ApiError.class)))
         })
         @PreAuthorize("hasRole('ADMIN') or @walletSecurity.isOwner(#id, authentication)")
         @GetMapping("/{id}")
@@ -57,10 +57,10 @@ public class WalletController {
                 return walletService.getById(id);
         }
 
-        @Operation(summary = "Consulter le portefeuille d'un utilisateur")
+        @Operation(summary = "Retrieve a user's wallet")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Portefeuille trouvé", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Aucun portefeuille pour cet utilisateur", content = @Content(schema = @Schema(implementation = ApiError.class)))
+                @ApiResponse(responseCode = "200", description = "Wallet found", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
+                @ApiResponse(responseCode = "404", description = "No wallet found for this user", content = @Content(schema = @Schema(implementation = ApiError.class)))
         })
         @PreAuthorize("hasRole('ADMIN') or #userId == principal.id()")
         @GetMapping("/by-user/{userId}")
@@ -68,10 +68,10 @@ public class WalletController {
                 return walletService.getByUserId(userId);
         }
 
-        @Operation(summary = "Consulter le solde d'un portefeuille")
+        @Operation(summary = "Retrieve a wallet's balance")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Solde courant", content = @Content(schema = @Schema(implementation = WalletBalanceResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Portefeuille introuvable", content = @Content(schema = @Schema(implementation = ApiError.class)))
+                @ApiResponse(responseCode = "200", description = "Current balance", content = @Content(schema = @Schema(implementation = WalletBalanceResponse.class))),
+                @ApiResponse(responseCode = "404", description = "Wallet not found", content = @Content(schema = @Schema(implementation = ApiError.class)))
         })
         @PreAuthorize("hasRole('ADMIN') or @walletSecurity.isOwner(#id, authentication)")
         @GetMapping("/{id}/balance")
@@ -79,44 +79,44 @@ public class WalletController {
                 return walletService.getBalance(id);
         }
 
-        @Operation(summary = "Historique des transactions d'un portefeuille", description = "Liste paginée, de la plus récente à la plus ancienne.")
+        @Operation(summary = "Wallet transaction history", description = "Paginated list, from most recent to oldest.")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Page de transactions"),
-                        @ApiResponse(responseCode = "404", description = "Portefeuille introuvable", content = @Content(schema = @Schema(implementation = ApiError.class)))
+                @ApiResponse(responseCode = "200", description = "Page of transactions"),
+                @ApiResponse(responseCode = "404", description = "Wallet not found", content = @Content(schema = @Schema(implementation = ApiError.class)))
         })
         @PreAuthorize("hasRole('ADMIN') or @walletSecurity.isOwner(#id, authentication)")
         @GetMapping("/{id}/transactions")
         public PageResponse<TransactionResponse> getTransactions(@PathVariable Long id,
-                        @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
+                                                                 @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
                 return walletService.getTransactions(id, pageable);
         }
 
-        @Operation(summary = "Déposer de l'argent (crédit)")
+        @Operation(summary = "Deposit money (credit)")
         @ApiResponses({
-                        @ApiResponse(responseCode = "201", description = "Dépôt enregistré", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-                        @ApiResponse(responseCode = "400", description = "Montant invalide", content = @Content(schema = @Schema(implementation = ApiError.class))),
-                        @ApiResponse(responseCode = "404", description = "Portefeuille introuvable", content = @Content(schema = @Schema(implementation = ApiError.class))),
-                        @ApiResponse(responseCode = "409", description = "Modification concurrente du solde", content = @Content(schema = @Schema(implementation = ApiError.class)))
+                @ApiResponse(responseCode = "201", description = "Deposit recorded", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
+                @ApiResponse(responseCode = "400", description = "Invalid amount", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                @ApiResponse(responseCode = "404", description = "Wallet not found", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                @ApiResponse(responseCode = "409", description = "Concurrent balance modification", content = @Content(schema = @Schema(implementation = ApiError.class)))
         })
         @PreAuthorize("@walletSecurity.isOwner(#id, authentication)")
         @PostMapping("/{id}/deposit")
         public ResponseEntity<TransactionResponse> deposit(@PathVariable Long id,
-                        @Valid @RequestBody WalletOperationRequest request) {
+                                                           @Valid @RequestBody WalletOperationRequest request) {
                 return ResponseEntity.status(HttpStatus.CREATED).body(walletService.deposit(id, request));
         }
 
-        @Operation(summary = "Retirer de l'argent (débit)")
+        @Operation(summary = "Withdraw money (debit)")
         @ApiResponses({
-                        @ApiResponse(responseCode = "201", description = "Retrait enregistré", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-                        @ApiResponse(responseCode = "400", description = "Montant invalide", content = @Content(schema = @Schema(implementation = ApiError.class))),
-                        @ApiResponse(responseCode = "404", description = "Portefeuille introuvable", content = @Content(schema = @Schema(implementation = ApiError.class))),
-                        @ApiResponse(responseCode = "409", description = "Modification concurrente du solde", content = @Content(schema = @Schema(implementation = ApiError.class))),
-                        @ApiResponse(responseCode = "422", description = "Solde insuffisant", content = @Content(schema = @Schema(implementation = ApiError.class)))
+                @ApiResponse(responseCode = "201", description = "Withdrawal recorded", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
+                @ApiResponse(responseCode = "400", description = "Invalid amount", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                @ApiResponse(responseCode = "404", description = "Wallet not found", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                @ApiResponse(responseCode = "409", description = "Concurrent balance modification", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                @ApiResponse(responseCode = "422", description = "Insufficient balance", content = @Content(schema = @Schema(implementation = ApiError.class)))
         })
         @PreAuthorize("@walletSecurity.isOwner(#id, authentication)")
         @PostMapping("/{id}/withdraw")
         public ResponseEntity<TransactionResponse> withdraw(@PathVariable Long id,
-                        @Valid @RequestBody WalletOperationRequest request) {
+                                                            @Valid @RequestBody WalletOperationRequest request) {
                 return ResponseEntity.status(HttpStatus.CREATED).body(walletService.withdraw(id, request));
         }
 }

@@ -15,16 +15,16 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
     /**
-     * Révoque tous les tokens d'une session (utilisé au logout et en cas de vol
-     * détecté).
+     * Revokes all the tokens of a session (used on logout and when a theft is
+     * detected).
      */
     @Modifying
     @Query("update RefreshToken t set t.revoked = true where t.familyId = :familyId and t.revoked = false")
     int revokeFamily(@Param("familyId") String familyId);
 
     /**
-     * Ménage : supprime les tokens expirés (à appeler depuis un @Scheduled si tu
-     * veux).
+     * Cleanup: deletes expired tokens (call it from a @Scheduled method if you
+     * want).
      */
     @Modifying
     @Query("delete from RefreshToken t where t.expiresAt < :now")

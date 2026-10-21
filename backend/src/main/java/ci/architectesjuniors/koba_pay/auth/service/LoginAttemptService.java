@@ -13,8 +13,8 @@ public class LoginAttemptService {
 
     static final int MAX_ATTEMPTS = 5;
 
-    // expireAfterWrite : la fenêtre démarre au premier échec. maximumSize : pas de
-    // saturation mémoire.
+    // expireAfterWrite: the window starts at the first failure. maximumSize: no
+    // memory saturation.
     private final Cache<String, AtomicInteger> failures = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(15)).maximumSize(10_000).build();
 

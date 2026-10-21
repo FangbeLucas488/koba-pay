@@ -8,9 +8,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un refresh token émis à un utilisateur.
- * On ne stocke JAMAIS la valeur brute, seulement son hash SHA-256 :
- * si la base fuite, les tokens volés sont inutilisables.
+ * A refresh token issued to a user.
+ * The raw value is NEVER stored, only its SHA-256 hash:
+ * if the database leaks, the stolen tokens are unusable.
  */
 @Entity
 @Table(name = "refresh_tokens", indexes = @Index(name = "idx_refresh_family", columnList = "familyId"))
@@ -23,16 +23,16 @@ public class RefreshToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Hash SHA-256 (hex) du token brut envoyé au client. */
+    /** SHA-256 hash (hex) of the raw token sent to the client. */
     @Column(nullable = false, unique = true, length = 64)
     private String tokenHash;
 
     private Long userId;
 
     /**
-     * Identifiant de "session". Tous les tokens issus d'une même connexion
-     * partagent
-     * la même famille : on peut ainsi tout révoquer d'un coup en cas de vol.
+     * "Session" identifier. All tokens issued from the same login
+     * share
+     * the same family: this lets us revoke everything at once if a token is stolen.
      */
     @Column(nullable = false, length = 36)
     private String familyId;
@@ -40,7 +40,7 @@ public class RefreshToken {
     @Column(nullable = false)
     private Instant expiresAt;
 
-    /** Vrai une fois le token consommé (rotation) ou révoqué (logout). */
+    /** True once the token has been consumed (rotation) or revoked (logout). */
     @Column(nullable = false)
     private boolean revoked;
 

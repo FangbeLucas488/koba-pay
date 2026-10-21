@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.transaction.service;
 
 import java.util.UUID;
@@ -11,46 +12,46 @@ import ci.architectesjuniors.koba_pay.transaction.dto.TransactionResponse;
 import ci.architectesjuniors.koba_pay.transaction.dto.TransactionUpdateRequest;
 
 /**
- * Logique métier des transactions. C'est le SEUL point d'entrée qui modifie le
- * solde d'un portefeuille (dépôt / retrait).
+ * Transaction business logic. This is the ONLY entry point for modifying
+ * a wallet balance (deposit / withdrawal).
  */
 public interface TransactionService {
 
     /**
-     * Crée une transaction et met à jour le solde du portefeuille de façon atomique.
+     * Creates a transaction and atomically updates the wallet balance.
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException      portefeuille inconnu
-     * @throws ci.architectesjuniors.koba_pay.common.exception.InsufficientBalanceException   retrait supérieur au solde
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException      unknown wallet
+     * @throws ci.architectesjuniors.koba_pay.common.exception.InsufficientBalanceException   withdrawal exceeding the balance
      */
     TransactionResponse create(TransactionCreateRequest request);
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException transaction inconnue */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown transaction */
     TransactionResponse getById(Long id);
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException référence inconnue */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown reference */
     TransactionResponse getByReference(UUID reference);
 
     PageResponse<TransactionResponse> findAll(String search, TransactionType type, Pageable pageable);
 
     /**
-     * Historique d'un portefeuille, du plus récent au plus ancien.
+     * Wallet transaction history, from newest to oldest.
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException portefeuille inconnu
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown wallet
      */
     PageResponse<TransactionResponse> findByWallet(Long walletId, Pageable pageable);
 
     /**
-     * Met à jour le libellé uniquement : montant, type et solde sont immuables.
+     * Updates the description only: the amount, type, and balance are immutable.
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException transaction inconnue
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown transaction
      */
     TransactionResponse updateDescription(Long id, TransactionUpdateRequest request);
 
     /**
-     * Supprime une transaction non aboutie (PENDING ou FAILED).
+     * Deletes an unsuccessful transaction (PENDING or FAILED).
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException transaction inconnue
-     * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException     transaction SUCCESS (immuable)
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown transaction
+     * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException     SUCCESS transaction (immutable)
      */
     void delete(Long id);
 }

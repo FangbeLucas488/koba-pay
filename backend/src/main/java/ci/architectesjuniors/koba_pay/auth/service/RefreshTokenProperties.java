@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Paramètres du refresh token (préfixe "app.refresh-token" dans
+ * Refresh token settings (prefix "app.refresh-token" in
  * application.yml).
  */
 @ConfigurationProperties(prefix = "app.refresh-token")

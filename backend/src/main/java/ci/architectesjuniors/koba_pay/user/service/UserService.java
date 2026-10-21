@@ -8,35 +8,35 @@ import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
 import ci.architectesjuniors.koba_pay.user.dto.UserRequest;
 import ci.architectesjuniors.koba_pay.user.dto.UserResponse;
 
-/** Logique métier des utilisateurs. */
+/** User business logic. */
 public interface UserService {
 
     /**
-     * Crée un utilisateur ET son portefeuille (solde 0, devise XOF) dans la même transaction.
+     * Creates a user AND their wallet (balance 0, XOF currency) within the same transaction.
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException téléphone ou email déjà utilisé
+     * @throws ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException phone number or email already in use
      */
     UserResponse create(UserRequest request);
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException utilisateur inconnu */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown user */
     UserResponse getById(Long id);
 
     PageResponse<UserResponse> findAll(String search, Role role, Pageable pageable);
 
     /**
-     * Remplace les informations d'un utilisateur.
+     * Replaces a user's information.
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException  utilisateur inconnu
-     * @throws ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException téléphone ou email pris par un autre utilisateur
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown user
+     * @throws ci.architectesjuniors.koba_pay.common.exception.DuplicateResourceException phone number or email used by another user
      */
     UserResponse update(Long id, UserUpdateRequest request, Long actingUserId);
 
     /**
-     * Supprime un utilisateur et son portefeuille, uniquement si le solde est nul
-     * et qu'aucune transaction n'existe.
+     * Deletes a user and their wallet only if the balance is zero
+     * and no transaction exists.
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException utilisateur inconnu
-     * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException     solde non nul ou historique existant
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown user
+     * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException non-zero balance or existing transaction history
      */
     void delete(Long id, Long actingUserId);
 
