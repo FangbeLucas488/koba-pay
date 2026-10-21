@@ -37,9 +37,9 @@ interface RegisterFormModel {
 
 /** Steps displayed in the brand panel. Only the first one is "current" at this stage. */
 const ONBOARDING_STEPS: readonly string[] = [
-  'Créez votre compte',
-  'Confirmez votre numéro',
-  'Déposez vos premiers fonds',
+  'Créez votre compte en 1 minute',
+  'Envoyez de l’argent partout, sans frais',
+  'Retirez votre argent, sans frais',
 ];
 
 @Component({
