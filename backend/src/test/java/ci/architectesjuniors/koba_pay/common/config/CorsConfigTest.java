@@ -16,11 +16,11 @@ import ci.architectesjuniors.koba_pay.auth.service.AuthService;
 import ci.architectesjuniors.koba_pay.user.service.UserService;
 
 /**
- * Vérifie la requête "preflight" (OPTIONS) que le navigateur envoie avant un
- * appel depuis Angular.
+ * Verifies the "preflight" request (OPTIONS) that the browser sends before a
+ * call coming from Angular.
  */
 @WebMvcTest(AuthController.class)
-@AutoConfigureMockMvc(addFilters = false) // on teste uniquement la config CORS MVC, pas la sécurité
+@AutoConfigureMockMvc(addFilters = false) // we only test the MVC CORS configuration, not security
 class CorsConfigTest {
 
     @Autowired
@@ -33,9 +33,9 @@ class CorsConfigTest {
     @Test
     void preflight_fromAllowedOrigin_isAccepted() throws Exception {
         mvc.perform(options("/api/v1/auth/login")
-                .header("Origin", "http://localhost:4200")
-                .header("Access-Control-Request-Method", "POST")
-                .header("Access-Control-Request-Headers", "authorization,content-type"))
+                        .header("Origin", "http://localhost:4200")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
     }
@@ -43,8 +43,8 @@ class CorsConfigTest {
     @Test
     void preflight_fromUnknownOrigin_isRejected() throws Exception {
         mvc.perform(options("/api/v1/auth/login")
-                .header("Origin", "http://site-malveillant.example")
-                .header("Access-Control-Request-Method", "POST"))
+                        .header("Origin", "http://site-malveillant.example")
+                        .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
     }
 }

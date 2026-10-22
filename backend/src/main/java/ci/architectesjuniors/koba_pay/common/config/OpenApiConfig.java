@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.common.config;
 
 import java.util.List;
@@ -17,29 +18,29 @@ public class OpenApiConfig {
 
         @Bean
         public OpenAPI kobaPayOpenApi(@Value("${koba-pay.api.version:0.2.0}") String version,
-                        @Value("${koba-pay.api.server-url:http://localhost:8080}") String serverUrl) {
+                                      @Value("${koba-pay.api.server-url:http://localhost:8080}") String serverUrl) {
                 return new OpenAPI()
-                                .info(new Info()
-                                                .title("Koba-Pay API")
-                                                .version(version)
-                                                .description("""
-                                                                API REST de la Super-App Mobile Money Koba-Pay.
-                                                                Montants exprimés en XOF (FCFA, sans décimales).
-                                                                Numéros de téléphone au format Côte d'Ivoire : +225 suivi de 10 chiffres.""")
-                                                .contact(new Contact().name("Équipe Koba-Pay")))
-                                .servers(List.of(new Server().url(serverUrl)
-                                                .description("Serveur de l'environnement courant")))
-                                .addSecurityItem(new io.swagger.v3.oas.models.security.SecurityRequirement()
-                                                .addList("bearerAuth"))
-                                .components(new io.swagger.v3.oas.models.Components().addSecuritySchemes("bearerAuth",
-                                                new io.swagger.v3.oas.models.security.SecurityScheme()
-                                                                .type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP)
-                                                                .scheme("bearer").bearerFormat("JWT")))
-                                .tags(List.of(
-                                                new Tag().name("Users").description("Gestion des utilisateurs"),
-                                                new Tag().name("Wallets").description(
-                                                                "Portefeuilles, solde, dépôts et retraits"),
-                                                new Tag().name("Transactions").description(
-                                                                "Historique et gestion des transactions")));
+                        .info(new Info()
+                                .title("Koba-Pay API")
+                                .version(version)
+                                .description("""
+                                                        REST API for the Koba-Pay Mobile Money Super App.
+                                                        Amounts are expressed in XOF (CFA francs, no decimal places).
+                                                        Phone numbers must follow the Ivory Coast format: +225 followed by 10 digits.""")
+                                .contact(new Contact().name("Koba-Pay Team")))
+                        .servers(List.of(new Server().url(serverUrl)
+                                .description("Server for the current environment")))
+                        .addSecurityItem(new io.swagger.v3.oas.models.security.SecurityRequirement()
+                                .addList("bearerAuth"))
+                        .components(new io.swagger.v3.oas.models.Components().addSecuritySchemes("bearerAuth",
+                                new io.swagger.v3.oas.models.security.SecurityScheme()
+                                        .type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP)
+                                        .scheme("bearer").bearerFormat("JWT")))
+                        .tags(List.of(
+                                new Tag().name("Users").description("User management"),
+                                new Tag().name("Wallets").description(
+                                        "Wallets, balances, deposits, and withdrawals"),
+                                new Tag().name("Transactions").description(
+                                        "Transaction history and management")));
         }
 }

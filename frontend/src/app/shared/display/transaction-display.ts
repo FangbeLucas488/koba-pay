@@ -33,3 +33,16 @@ export const TRANSFER_LABELS: Readonly<Record<TransactionType, string>> = {
   DEPOSIT: 'Transfert reçu',
   WITHDRAWAL: 'Transfert envoyé',
 };
+
+/** Label of a transaction that belongs to a transfer or to the reversal of a transfer. */
+export function transferLabelOf(transaction: {
+  type: TransactionType;
+  reversedAt?: string | null;
+  reversalOfTransferReference?: string | null;
+}): string {
+  if (transaction.reversalOfTransferReference) {
+    return transaction.type === 'DEPOSIT' ? 'Transfert remboursé' : 'Transfert annulé';
+  }
+  const baseLabel = transaction.type === 'DEPOSIT' ? 'Transfert reçu' : 'Transfert envoyé';
+  return transaction.reversedAt ? `${baseLabel} (annulé)` : baseLabel;
+}

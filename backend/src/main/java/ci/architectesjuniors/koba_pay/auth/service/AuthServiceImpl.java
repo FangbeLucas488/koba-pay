@@ -24,15 +24,13 @@ import ci.architectesjuniors.koba_pay.user.repository.UserRepository;
 import ci.architectesjuniors.koba_pay.wallet.entity.WalletEntity;
 
 /**
- * Logique d'authentification : inscription, connexion, renouvellement de
- * session et déconnexion.
+ * Authentication logic: registration, login, session renewal and logout.
  *
- * Fonctionnement des jetons (à lire en premier si tu découvres le projet) :
- * - accessToken : JWT valable 1h, envoyé à chaque requête. Court, donc peu
- * risqué s'il fuite.
- * - refreshToken : valeur aléatoire valable 30 jours, utilisée UNIQUEMENT pour
- * obtenir un nouvel
- * accessToken sans redemander le mot de passe. Il est à usage unique
+ * How the tokens work (read this first if you are new to the project):
+ * - accessToken: JWT valid for 1h, sent with every request. Short-lived, so
+ * low risk if it leaks.
+ * - refreshToken: random value valid for 30 days, used ONLY to obtain a new
+ * accessToken without asking for the password again. It is single-use
  * (rotation).
  */
 @Service
@@ -48,13 +46,13 @@ public class AuthServiceImpl implements AuthService {
     private final LoginAttemptService attempts;
     private final UserMapper mapper;
     /**
-     * Hash factice : même coût BCrypt si l'utilisateur n'existe pas (anti timing
-     * attack).
+     * Dummy hash: same BCrypt cost when the user does not exist (timing attack
+     * protection).
      */
     private final String dummyHash;
 
     public AuthServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-            RefreshTokenService refreshTokenService, LoginAttemptService attempts, UserMapper mapper) {
+                           RefreshTokenService refreshTokenService, LoginAttemptService attempts, UserMapper mapper) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -82,22 +80,22 @@ public class AuthServiceImpl implements AuthService {
                 .phoneNumber(phone)
                 .email(email)
                 .passwordHash(passwordEncoder.encode(request.password()))
-                .role(Role.USER) // jamais fourni par le client
+                .role(Role.USER) // never provided by the client
                 .build();
         user.attachWallet(new WalletEntity());
 
         UserEntity saved;
         try {
             saved = userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) { // inscription concurrente : la contrainte unique rattrape
+        } catch (DataIntegrityViolationException e) { // concurrent registration: the unique constraint catches it
             throw new DuplicateResourceException("Téléphone ou email déjà utilisé");
         }
         return toAuthResponse(saved);
     }
 
     /**
-     * Pas de readOnly ici : on crée un refresh token en base à chaque connexion
-     * réussie.
+     * No readOnly here: a refresh token is created in the database on every
+     * successful login.
      */
     @Override
     @Transactional
@@ -116,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
                 found.map(UserEntity::getPasswordHash).orElse(dummyHash));
 
         if (found.isEmpty() || !valid) {
-            attempts.recordFailure(key); // compté aussi pour les comptes inexistants : pas d'énumération
+            attempts.recordFailure(key); // also counted for non-existent accounts: no account enumeration
             throw new InvalidCredentialsException();
         }
         attempts.reset(key);
@@ -124,42 +122,42 @@ public class AuthServiceImpl implements AuthService {
     }
 
     /**
-     * Renouvelle la session : refresh token valide -> nouvel accessToken + nouveau
+     * Renews the session: valid refresh token -> new accessToken + new
      * refresh token.
      *
-     * ATTENTION : pas de @Transactional sur cette méthode, volontairement. Si un
-     * token déjà
-     * utilisé est présenté (vol possible), RefreshTokenService révoque toute la
-     * session puis lance
-     * une exception. Une transaction englobante ici annulerait cette révocation
-     * (rollback).
+     * WARNING: there is intentionally no @Transactional on this method. If an
+     * already
+     * used token is presented (possible theft), RefreshTokenService revokes the
+     * whole
+     * session and then throws an exception. An enclosing transaction here would
+     * cancel that revocation (rollback).
      */
     @Override
     public AuthResponse refresh(RefreshRequest request) {
-        // 1. Vérifie l'ancien token, le consomme et en crée un nouveau (lance une
-        // exception sinon).
+        // 1. Checks the old token, consumes it and creates a new one (throws an
+        // exception otherwise).
         var rotation = refreshTokenService.rotate(request.refreshToken());
 
-        // 2. On relit l'utilisateur en base : son rôle a pu changer, ou le compte être
-        // supprimé.
+        // 2. We reload the user from the database: their role may have changed, or the
+        // account may have been deleted.
         UserEntity user = userRepository.findById(rotation.userId())
                 .orElseThrow(InvalidRefreshTokenException::new);
 
-        // 3. Nouvel accessToken. Pas de profil utilisateur : le client l'a déjà depuis
-        // le login.
+        // 3. New accessToken. No user profile: the client already has it from
+        // the login.
         return new AuthResponse(jwtService.generate(user.getId(), user.getRole()), "Bearer",
                 jwtService.expiresInSeconds(), null, rotation.newRawToken());
     }
 
-    /** Déconnexion : la session (tous ses refresh tokens) devient inutilisable. */
+    /** Logout: the session (all its refresh tokens) becomes unusable. */
     @Override
     public void logout(String refreshToken) {
         refreshTokenService.revoke(refreshToken);
     }
 
     /**
-     * Réponse commune à register et login : accessToken + profil + refresh token
-     * d'une NOUVELLE session.
+     * Response shared by register and login: accessToken + profile + refresh token
+     * of a NEW session.
      */
     private AuthResponse toAuthResponse(UserEntity user) {
         String refreshToken = refreshTokenService.issue(user.getId());

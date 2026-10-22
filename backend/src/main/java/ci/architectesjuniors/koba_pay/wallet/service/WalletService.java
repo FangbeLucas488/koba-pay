@@ -9,37 +9,37 @@ import ci.architectesjuniors.koba_pay.wallet.dto.WalletOperationRequest;
 import ci.architectesjuniors.koba_pay.wallet.dto.WalletResponse;
 
 /**
- * Logique métier des portefeuilles. La création est automatique (à la création
- * de l'utilisateur) et la suppression suit celle de l'utilisateur.
+ * Wallet business logic. Wallet creation is automatic (when the user is created),
+ * and wallet deletion follows user deletion.
  */
 public interface WalletService {
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException portefeuille inconnu */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown wallet */
     WalletResponse getById(Long id);
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException aucun portefeuille pour cet utilisateur */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException no wallet found for this user */
     WalletResponse getByUserId(Long userId);
 
     PageResponse<WalletResponse> findAll(Pageable pageable);
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException portefeuille inconnu */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown wallet */
     WalletBalanceResponse getBalance(Long id);
 
     /**
-     * Crédite le portefeuille (dépôt).
+     * Credits the wallet (deposit).
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException portefeuille inconnu
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown wallet
      */
     TransactionResponse deposit(Long id, WalletOperationRequest request);
 
     /**
-     * Débite le portefeuille (retrait).
+     * Debits the wallet (withdrawal).
      *
-     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException    portefeuille inconnu
-     * @throws ci.architectesjuniors.koba_pay.common.exception.InsufficientBalanceException solde insuffisant
+     * @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown wallet
+     * @throws ci.architectesjuniors.koba_pay.common.exception.InsufficientBalanceException insufficient balance
      */
     TransactionResponse withdraw(Long id, WalletOperationRequest request);
 
-    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException portefeuille inconnu */
+    /** @throws ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException unknown wallet */
     PageResponse<TransactionResponse> getTransactions(Long id, Pageable pageable);
 }

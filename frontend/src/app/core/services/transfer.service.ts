@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { Transaction, TransferPayload } from '@/core/models/transaction.model';
 
-/** Money transfers between KobaPay users. */
+/** Client-side money transfers between KobaPay users. */
 @Injectable({ providedIn: 'root' })
 export class TransferService {
   private readonly http = inject(HttpClient);

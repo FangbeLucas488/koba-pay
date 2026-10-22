@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.user.controller;
 
 import java.net.URI;
@@ -32,21 +33,21 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-@Tag(name = "Users", description = "Gestion des utilisateurs (réservé aux administrateurs)")
+@Tag(name = "Users", description = "User management (administrators only)")
 public class UserController {
 
     private final UserService userService;
 
-    @Operation(summary = "Créer un utilisateur",
-            description = "Réservé aux administrateurs. Crée le compte avec le rôle choisi et son portefeuille (solde 0 XOF) automatiquement.")
+    @Operation(summary = "Create a user",
+            description = "Administrators only. Creates the account with the selected role and automatically creates its wallet with a balance of 0 XOF.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Utilisateur créé",
+            @ApiResponse(responseCode = "201", description = "User created",
                     content = @Content(schema = @Schema(implementation = UserResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Données invalides",
+            @ApiResponse(responseCode = "400", description = "Invalid data",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs",
+            @ApiResponse(responseCode = "403", description = "Administrators only",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Téléphone ou email déjà utilisé",
+            @ApiResponse(responseCode = "409", description = "Phone number or email already in use",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN')")
@@ -61,22 +62,22 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public PageResponse<UserResponse> findAll(
-            @Parameter(description = "Nom, prénom, email ou téléphone (recherche partielle)")
+            @Parameter(description = "Last name, first name, email, or phone number (partial search)")
             @RequestParam(required = false) String search,
-            @Parameter(description = "Filtre par rôle : USER ou ADMIN")
+            @Parameter(description = "Filter by role: USER or ADMIN")
             @RequestParam(required = false) Role role,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return userService.findAll(search, role, pageable);
     }
 
-    @Operation(summary = "Consulter le profil d'un utilisateur",
-            description = "Un administrateur peut consulter n'importe quel profil, un utilisateur uniquement le sien.")
+    @Operation(summary = "Retrieve a user's profile",
+            description = "An administrator can view any profile, while a user can only view their own.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Utilisateur trouvé",
+            @ApiResponse(responseCode = "200", description = "User found",
                     content = @Content(schema = @Schema(implementation = UserResponse.class))),
-            @ApiResponse(responseCode = "403", description = "Accès refusé",
+            @ApiResponse(responseCode = "403", description = "Access denied",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable",
+            @ApiResponse(responseCode = "404", description = "User not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN') or #id == principal.id()")
@@ -85,18 +86,18 @@ public class UserController {
         return userService.getById(id);
     }
 
-    @Operation(summary = "Modifier un utilisateur",
-            description = "Réservé aux administrateurs. Remplacement complet des informations, rôle compris (PUT). Le mot de passe n'est pas modifiable ici.")
+    @Operation(summary = "Update a user",
+            description = "Administrators only. Completely replaces the user's information, including the role (PUT). The password cannot be changed here.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Utilisateur mis à jour",
+            @ApiResponse(responseCode = "200", description = "User updated",
                     content = @Content(schema = @Schema(implementation = UserResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Données invalides",
+            @ApiResponse(responseCode = "400", description = "Invalid data",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs",
+            @ApiResponse(responseCode = "403", description = "Administrators only",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable",
+            @ApiResponse(responseCode = "404", description = "User not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Téléphone ou email déjà utilisé, ou retrait de son propre rôle administrateur",
+            @ApiResponse(responseCode = "409", description = "Phone number or email already in use, or attempting to remove one's own administrator role",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN')")
@@ -107,15 +108,15 @@ public class UserController {
         return userService.update(id, request, currentUser.id());
     }
 
-    @Operation(summary = "Supprimer un utilisateur",
-            description = "Réservé aux administrateurs. Supprime l'utilisateur et son portefeuille, uniquement si le solde est nul et sans historique. Un administrateur ne peut pas supprimer son propre compte.")
+    @Operation(summary = "Delete a user",
+            description = "Administrators only. Deletes the user and their wallet only if the balance is zero and there is no transaction history. An administrator cannot delete their own account.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Utilisateur supprimé"),
-            @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs",
+            @ApiResponse(responseCode = "204", description = "User deleted"),
+            @ApiResponse(responseCode = "403", description = "Administrators only",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable",
+            @ApiResponse(responseCode = "404", description = "User not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Solde non nul, historique existant ou suppression de son propre compte",
+            @ApiResponse(responseCode = "409", description = "Non-zero balance, existing transaction history, or attempting to delete one's own account",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN')")

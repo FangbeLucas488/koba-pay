@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.common.util;
 
 import java.util.Locale;
@@ -11,8 +12,8 @@ public final class Identifiers {
     }
 
     /**
-     * Toujours au format +225XXXXXXXXXX : évite les doublons "0701020304" /
-     * "+2250701020304".
+     * Always uses the +225XXXXXXXXXX format to prevent duplicates such as
+     * "0701020304" and "+2250701020304".
      */
     public static String normalizePhone(String raw) {
         String p = raw.trim();

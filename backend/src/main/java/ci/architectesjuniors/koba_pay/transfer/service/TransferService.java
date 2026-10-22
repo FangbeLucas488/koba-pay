@@ -23,7 +23,7 @@ public interface TransferService {
      * recorded, or none is.
      *
      * @param senderUserId id of the authenticated user who sends the money
-     * @param request      recipient phone number, amount and optional note
+     * @param request      recipient phone number and amount
      * @return the sender-side transaction (type {@code WITHDRAWAL}), including the
      *         recipient as counterparty
      * @throws ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException        unknown

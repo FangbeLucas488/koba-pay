@@ -55,7 +55,6 @@ class TransferServiceImplTest {
 
     private static final String RECIPIENT_PHONE_INPUT = "0702222222";
     private static final BigDecimal AMOUNT = new BigDecimal("5000");
-    private static final String DESCRIPTION = "Rent for October";
 
     @Mock
     private UserRepository userRepository;
@@ -82,7 +81,8 @@ class TransferServiceImplTest {
     private TransactionEntity recipientLeg;
     private TransferRequest request;
 
-    // Requests the service is expected to send to the transaction service, one per leg.
+    // Requests the service is expected to send to the transaction service, one per
+    // leg.
     private TransactionCreateRequest expectedWithdrawal;
     private TransactionCreateRequest expectedDeposit;
 
@@ -93,15 +93,16 @@ class TransferServiceImplTest {
         senderWallet = buildWallet(SENDER_WALLET_ID, senderUser);
         recipientWallet = buildWallet(RECIPIENT_WALLET_ID, recipientUser);
 
-        // The two persisted legs, as the transaction service would have saved them (not linked yet).
+        // The two persisted legs, as the transaction service would have saved them (not
+        // linked yet).
         senderLeg = buildTransactionEntity(SENDER_TRANSACTION_ID, senderWallet, TransactionType.WITHDRAWAL);
         recipientLeg = buildTransactionEntity(RECIPIENT_TRANSACTION_ID, recipientWallet, TransactionType.DEPOSIT);
 
-        request = new TransferRequest(RECIPIENT_PHONE_INPUT, AMOUNT, DESCRIPTION);
+        request = new TransferRequest(RECIPIENT_PHONE_INPUT, AMOUNT);
         expectedWithdrawal = new TransactionCreateRequest(
-                SENDER_WALLET_ID, TransactionType.WITHDRAWAL, AMOUNT, DESCRIPTION);
+                SENDER_WALLET_ID, TransactionType.WITHDRAWAL, AMOUNT, null);
         expectedDeposit = new TransactionCreateRequest(
-                RECIPIENT_WALLET_ID, TransactionType.DEPOSIT, AMOUNT, DESCRIPTION);
+                RECIPIENT_WALLET_ID, TransactionType.DEPOSIT, AMOUNT, null);
     }
 
     // -------------------------------------------------------------------------
@@ -130,7 +131,11 @@ class TransferServiceImplTest {
 
     private static TransactionResponse buildResponse(Long id, Long walletId, TransactionType type) {
         return new TransactionResponse(id, UUID.randomUUID(), walletId, type, TransactionStatus.SUCCESS,
-                AMOUNT, BigDecimal.ZERO, DESCRIPTION, Instant.now(), null, null);
+                AMOUNT, BigDecimal.ZERO, null, Instant.now(),
+                null, // transferReference
+                null, // counterparty
+                null, // reversedAt
+                null); // reversalOfTransferReference
     }
 
     // -------------------------------------------------------------------------
@@ -162,7 +167,10 @@ class TransferServiceImplTest {
         when(transactionRepository.findById(RECIPIENT_TRANSACTION_ID)).thenReturn(Optional.of(recipientLeg));
     }
 
-    /** Stubs everything a successful transfer needs and returns the response the mapper will produce. */
+    /**
+     * Stubs everything a successful transfer needs and returns the response the
+     * mapper will produce.
+     */
     private TransactionResponse stubSuccessfulTransfer() {
         stubRecipientLookup();
         stubWalletLocking();
@@ -184,7 +192,8 @@ class TransferServiceImplTest {
 
         transferService.transfer(SENDER_USER_ID, request);
 
-        // The sender is debited first, so an insufficient balance fails before anything is credited.
+        // The sender is debited first, so an insufficient balance fails before anything
+        // is credited.
         InOrder inOrder = inOrder(transactionService);
         inOrder.verify(transactionService).create(expectedWithdrawal);
         inOrder.verify(transactionService).create(expectedDeposit);
@@ -227,7 +236,8 @@ class TransferServiceImplTest {
         transferService.transfer(SENDER_USER_ID, request);
         UUID firstReference = senderLeg.getTransferReference();
 
-        // Same transfer repeated: the legs are reset to simulate two fresh persisted transactions.
+        // Same transfer repeated: the legs are reset to simulate two fresh persisted
+        // transactions.
         senderLeg.setTransferReference(null);
         recipientLeg.setTransferReference(null);
         transferService.transfer(SENDER_USER_ID, request);
@@ -236,24 +246,17 @@ class TransferServiceImplTest {
     }
 
     @Test
-    void transfer_acceptsAMissingDescription() {
-        TransferRequest withoutDescription = new TransferRequest(RECIPIENT_PHONE_INPUT, AMOUNT, null);
-        TransactionCreateRequest withdrawalWithoutDescription =
-                new TransactionCreateRequest(SENDER_WALLET_ID, TransactionType.WITHDRAWAL, AMOUNT, null);
-        TransactionCreateRequest depositWithoutDescription =
-                new TransactionCreateRequest(RECIPIENT_WALLET_ID, TransactionType.DEPOSIT, AMOUNT, null);
-        stubRecipientLookup();
-        stubWalletLocking();
-        stubPersistedLegs();
-        when(transactionService.create(withdrawalWithoutDescription))
-                .thenReturn(buildResponse(SENDER_TRANSACTION_ID, SENDER_WALLET_ID, TransactionType.WITHDRAWAL));
-        when(transactionService.create(depositWithoutDescription))
-                .thenReturn(buildResponse(RECIPIENT_TRANSACTION_ID, RECIPIENT_WALLET_ID, TransactionType.DEPOSIT));
+    void transfer_createsBothLegsWithoutAnyDescription() {
+        stubSuccessfulTransfer();
 
-        transferService.transfer(SENDER_USER_ID, withoutDescription);
+        transferService.transfer(SENDER_USER_ID, request);
 
-        verify(transactionService).create(withdrawalWithoutDescription);
-        verify(transactionService).create(depositWithoutDescription);
+        // A transfer carries no free-text note: both legs are created with a null
+        // description.
+        verify(transactionService).create(expectedWithdrawal);
+        verify(transactionService).create(expectedDeposit);
+        assertThat(expectedWithdrawal.description()).isNull();
+        assertThat(expectedDeposit.description()).isNull();
     }
 
     // -------------------------------------------------------------------------
@@ -313,7 +316,8 @@ class TransferServiceImplTest {
     @Test
     void transfer_doesNotDependOnTheOrderOfTheLockedWallets() {
         stubRecipientLookup();
-        // The recipient wallet comes first: the service must match wallets by owner, not by position.
+        // The recipient wallet comes first: the service must match wallets by owner,
+        // not by position.
         when(walletRepository.findAllByUserIdInForUpdate(any()))
                 .thenReturn(List.of(recipientWallet, senderWallet));
         stubWithdrawal();
@@ -358,7 +362,8 @@ class TransferServiceImplTest {
     void transfer_neverCreditsTheRecipientWhenTheDebitFails() {
         stubRecipientLookup();
         stubWalletLocking();
-        // For example an insufficient balance: the transaction service refuses the withdrawal.
+        // For example an insufficient balance: the transaction service refuses the
+        // withdrawal.
         when(transactionService.create(expectedWithdrawal))
                 .thenThrow(new BusinessRuleException("Withdrawal refused"));
 
@@ -375,7 +380,8 @@ class TransferServiceImplTest {
         stubRecipientLookup();
         stubWalletLocking();
         stubWithdrawal();
-        // The error must reach the caller so the surrounding database transaction rolls the debit back.
+        // The error must reach the caller so the surrounding database transaction rolls
+        // the debit back.
         when(transactionService.create(expectedDeposit))
                 .thenThrow(new IllegalStateException("Credit failed"));
 

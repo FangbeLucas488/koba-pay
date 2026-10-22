@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import ci.architectesjuniors.koba_pay.user.entity.UserEntity;
 import org.mapstruct.factory.Mappers;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -87,12 +89,17 @@ class TransactionServiceImplTest {
     // Helper: builds the wallet (id = 1) with the requested balance (in XOF)
     // ------------------------------------------------------------------
     private WalletEntity buildWalletWithBalance(String balance) {
+        UserEntity owner = new UserEntity();
+        owner.setId(1L);
+        owner.setFirstName("Jean");
+        owner.setLastName("Kouassi");
+
         WalletEntity wallet = new WalletEntity();
         wallet.setId(EXISTING_WALLET_ID);
         wallet.setBalance(new BigDecimal(balance));
+        wallet.setUser(owner);
         return wallet;
     }
-
     // ------------------------------------------------------------------
     // Helper: builds a transaction "as it would be stored in the database"
     // with the requested status

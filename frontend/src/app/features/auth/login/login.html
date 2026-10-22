@@ -1,25 +1,74 @@
 <div class="flex min-h-screen flex-wrap bg-ground">
   <!-- Brand panel -->
   <app-auth-brand-panel [basis]="520">
-    <div class="relative flex max-w-[480px] flex-col gap-6">
-      <h1 class="text-hero text-balance">Votre argent, là où vous en avez besoin.</h1>
-      <p class="text-lg/normal text-pretty text-on-dark">
-        Un portefeuille Mobile Money pour déposer, retirer et suivre chaque transaction en toute
-        sécurité.
-      </p>
+    <div class="relative flex max-w-[480px] flex-col gap-8">
+      <div class="flex flex-col gap-4">
+        <h1 class="text-hero text-balance text-white">L'argent qui bouge à votre rythme.</h1>
+        <p class="text-lg/normal text-pretty text-on-dark font-normal">
+          Envoyez, recevez et gérez vos FCFA instantanément. Sans frais cachés, sans file d'attente,
+          en toute sécurité.
+        </p>
+      </div>
+
+      <ul class="flex list-none flex-col gap-4.5 p-0 text-[16px] text-white">
+        <li class="flex items-center gap-3.5">
+          <span
+            class="flex size-9 flex-none items-center justify-center rounded-full bg-amber-400 text-ink shadow-xs"
+            aria-hidden="true"
+          >
+            <app-icon name="swap" [size]="18" />
+          </span>
+          <span class="font-medium">Transferts instantanés 24h/7 vers n'importe quel numéro</span>
+        </li>
+
+        <li class="flex items-center gap-3.5">
+          <span
+            class="flex size-9 flex-none items-center justify-center rounded-full bg-amber-400 text-ink shadow-xs"
+            aria-hidden="true"
+          >
+            <app-icon name="wallet" [size]="18" />
+          </span>
+          <span class="font-medium">Retraits & dépôts faciles chez tous nos agents</span>
+        </li>
+
+        <li class="flex items-center gap-3.5">
+          <span
+            class="flex size-9 flex-none items-center justify-center rounded-full bg-amber-400 text-ink shadow-xs"
+            aria-hidden="true"
+          >
+            <app-icon name="arrow-down" [size]="18" />
+          </span>
+          <span class="font-medium">Suivi détaillé de vos dépenses en temps réel</span>
+        </li>
+      </ul>
     </div>
 
-    <div panelFooter class="relative flex flex-wrap gap-4">
+    <div panelFooter class="relative flex flex-col gap-3">
       <div
-        class="flex w-[300px] max-w-full -rotate-2 flex-col gap-5 rounded-2xl bg-amber-400 px-6 py-5 text-ink"
+        class="flex w-[320px] max-w-full -rotate-2 flex-col gap-4 rounded-2xl bg-amber-400 p-5 text-ink shadow-lg transition-transform hover:rotate-0"
         aria-hidden="true"
       >
         <div class="flex items-center justify-between text-label">
-          <span>Mon portefeuille</span>
-          <app-icon name="wallet" [size]="22" />
+          <span class="font-semibold opacity-90">Solde disponible</span>
+          <div class="flex size-7 items-center justify-center rounded-full bg-ink/10">
+            <app-icon name="wallet" [size]="18" />
+          </div>
         </div>
-        <div class="font-display text-[30px] font-bold">
-          245 000 <span class="text-base">FCFA</span>
+
+        <div class="flex items-baseline justify-between">
+          <div class="font-display text-[32px] font-bold leading-none tracking-tight">
+            245 000 <span class="text-base font-semibold">FCFA</span>
+          </div>
+        </div>
+
+        <div
+          class="flex items-center justify-between border-t border-ink/10 pt-3 text-xs font-medium"
+        >
+          <span class="flex items-center gap-1.5 text-ink/80">
+            <span class="size-2 rounded-full bg-green-700"></span>
+            Dernier transfert reçu
+          </span>
+          <span class="font-bold text-green-800">+25 000 FCFA</span>
         </div>
       </div>
     </div>

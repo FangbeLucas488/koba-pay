@@ -12,6 +12,7 @@ import {
   CLIENT_TRANSACTION_LABELS,
   TRANSACTION_TYPE_TONES,
   TRANSFER_LABELS,
+  transferLabelOf,
 } from '@/shared/display/transaction-display';
 import { FcfaPipe } from '@/shared/pipes/fcfa.pipe';
 import { SignedAmountPipe } from '@/shared/pipes/signed-amount.pipe';
@@ -67,10 +68,9 @@ export class MyTransactions {
 
   protected typeLabelOf(transaction: Transaction): string {
     return transaction.counterparty
-      ? TRANSFER_LABELS[transaction.type]
+      ? transferLabelOf(transaction)
       : this.typeLabels[transaction.type];
   }
-
   protected readonly typeLabels = CLIENT_TRANSACTION_LABELS;
   protected readonly typeTones = TRANSACTION_TYPE_TONES;
 }

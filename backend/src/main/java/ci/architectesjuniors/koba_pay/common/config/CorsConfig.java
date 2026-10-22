@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.common.config;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -6,19 +7,16 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Autorise le front Angular (autre origine : localhost:4200) à appeler l'API.
+ * Allows the Angular frontend (different origin: localhost:4200) to call the API.
  *
- * Pourquoi c'est nécessaire : un navigateur bloque par défaut les requêtes
- * JavaScript vers un
- * autre domaine/port que celui de la page. Avant un POST avec en-tête
- * Authorization, il envoie
- * d'abord une requête "preflight" (OPTIONS) pour demander la permission au
- * serveur. Cette
- * classe définit ce que le serveur répond.
+ * Why this is necessary: browsers block JavaScript requests to a different
+ * domain or port by default. Before sending a POST request with an Authorization
+ * header, the browser first sends a "preflight" (OPTIONS) request to ask the
+ * server for permission. This class defines the server's response.
  *
- * Les origines autorisées se règlent avec la propriété app.cors.allowed-origins
- * (liste séparée par des virgules), jamais en dur : en production, mets l'URL
- * réelle du front.
+ * Allowed origins are configured through the app.cors.allowed-origins property
+ * (comma-separated list), never hardcoded: in production, set the actual
+ * frontend URL.
  */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
@@ -31,16 +29,14 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**") // uniquement l'API (Swagger est servi par le même serveur, pas concerné)
-                .allowedOrigins(allowedOrigins) // jamais "*" : on liste les fronts de confiance
+        registry.addMapping("/api/**") // API only (Swagger is served by the same server and is not affected)
+                .allowedOrigins(allowedOrigins) // Never use "*": explicitly list trusted frontends
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", "Accept")
-                // Par défaut le navigateur cache la plupart des en-têtes de réponse au
-                // JavaScript.
-                // Le front a besoin de Retry-After pour afficher "réessaie dans 15 min" (erreur
-                // 429).
+                // By default, the browser hides most response headers from JavaScript.
+                // The frontend needs Retry-After to display "try again in 15 minutes" (429 error).
                 .exposedHeaders("Retry-After")
-                .maxAge(3600); // le navigateur mémorise la réponse preflight 1h (moins de requêtes OPTIONS)
-        // allowCredentials non activé : on utilise un jeton Bearer, pas de cookies.
+                .maxAge(3600); // The browser caches the preflight response for 1 hour (fewer OPTIONS requests)
+        // allowCredentials is not enabled: we use a Bearer token, not cookies.
     }
 }

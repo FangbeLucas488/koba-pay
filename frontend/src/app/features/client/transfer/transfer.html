@@ -32,7 +32,7 @@
           inputmode="tel"
           autocomplete="off"
           placeholder="07 01 02 03 04"
-          class="input"
+          class="input rounded-xl border-2 border-green-800/40 bg-white px-4 py-3.5 shadow-sm focus:border-green-700"
           [formField]="transferForm.recipientPhoneNumber"
         />
         <app-field-error [field]="transferForm.recipientPhoneNumber" />
@@ -47,19 +47,6 @@
           [selectedAmount]="amountValue()"
           (amountSelected)="selectQuickAmount($event)"
         />
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <label class="label" for="transfer-description">Message (facultatif)</label>
-        <input
-          id="transfer-description"
-          type="text"
-          autocomplete="off"
-          placeholder="Ex. : Loyer d’octobre"
-          class="input"
-          [formField]="transferForm.description"
-        />
-        <app-field-error [field]="transferForm.description" />
       </div>
 
       <button type="submit" class="btn btn-lg btn-primary" [disabled]="isSubmitting()">

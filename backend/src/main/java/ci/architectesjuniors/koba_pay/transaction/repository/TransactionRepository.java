@@ -1,5 +1,6 @@
 package ci.architectesjuniors.koba_pay.transaction.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,4 +38,14 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     Page<TransactionEntity> search(@Param("type") TransactionType type,
                                    @Param("term") String term,
                                    Pageable pageable);
+
+    /** Both legs of a transfer (debit and credit). */
+    List<TransactionEntity> findAllByTransferReference(UUID transferReference);
+
+    /** Wallet ids only (no entity loaded), used to lock the wallets before reading anything. */
+    @Query("select t.wallet.id from TransactionEntity t where t.transferReference = :transferReference")
+    List<Long> findWalletIdsByTransferReference(@Param("transferReference") UUID transferReference);
+
+    /** Most recent transaction of a wallet (id breaks ties on identical timestamps). */
+    Optional<TransactionEntity> findFirstByWalletIdOrderByCreatedAtDescIdDesc(Long walletId);
 }

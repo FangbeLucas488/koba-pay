@@ -14,7 +14,7 @@ import ci.architectesjuniors.koba_pay.user.entity.Role;
 class JwtServiceTest {
 
     private static String secret(String seed4) {
-        return Base64.getEncoder().encodeToString(seed4.repeat(8).getBytes(UTF_8)); // 32 octets
+        return Base64.getEncoder().encodeToString(seed4.repeat(8).getBytes(UTF_8)); // 32 bytes
     }
 
     private static JwtService service(String seed, Duration ttl, String issuer) {
@@ -72,7 +72,7 @@ class JwtServiceTest {
 
     @Test
     void constructor_shortSecret_failsFast() {
-        String shortSecret = Base64.getEncoder().encodeToString("0123456789abcdef".getBytes(UTF_8)); // 16 octets
+        String shortSecret = Base64.getEncoder().encodeToString("0123456789abcdef".getBytes(UTF_8)); // 16 bytes
 
         assertThatThrownBy(() -> new JwtService(new JwtProperties(shortSecret, Duration.ofMinutes(5), "koba-pay")))
                 .isInstanceOf(IllegalStateException.class);

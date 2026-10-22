@@ -1,3 +1,4 @@
+
 package ci.architectesjuniors.koba_pay.transaction.controller;
 
 import java.net.URI;
@@ -32,23 +33,23 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/transactions")
 @RequiredArgsConstructor
-@Tag(name = "Transactions", description = "Historique et gestion des transactions")
+@Tag(name = "Transactions", description = "Transaction history and management")
 public class TransactionController {
 
     private final TransactionService transactionService;
 
-    @Operation(summary = "Créer une transaction",
-            description = "Enregistre un dépôt ou un retrait et met à jour le solde du portefeuille.")
+    @Operation(summary = "Create a transaction",
+            description = "Records a deposit or withdrawal and updates the wallet balance.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Transaction créée",
+            @ApiResponse(responseCode = "201", description = "Transaction created",
                     content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Données invalides",
+            @ApiResponse(responseCode = "400", description = "Invalid data",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Portefeuille introuvable",
+            @ApiResponse(responseCode = "404", description = "Wallet not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Modification concurrente du solde",
+            @ApiResponse(responseCode = "409", description = "Concurrent balance modification",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "422", description = "Solde insuffisant pour un retrait",
+            @ApiResponse(responseCode = "422", description = "Insufficient balance for withdrawal",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN')")
@@ -63,19 +64,19 @@ public class TransactionController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public PageResponse<TransactionResponse> findAll(
-            @Parameter(description = "Référence ou nom de l'utilisateur (recherche partielle)")
+            @Parameter(description = "User reference or name (partial search)")
             @RequestParam(required = false) String search,
-            @Parameter(description = "Filtre par type : DEPOSIT ou WITHDRAWAL")
+            @Parameter(description = "Filter by type: DEPOSIT or WITHDRAWAL")
             @RequestParam(required = false) TransactionType type,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return transactionService.findAll(search, type, pageable);
     }
 
-    @Operation(summary = "Consulter une transaction par identifiant")
+    @Operation(summary = "Retrieve a transaction by ID")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Transaction trouvée",
+            @ApiResponse(responseCode = "200", description = "Transaction found",
                     content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Transaction introuvable",
+            @ApiResponse(responseCode = "404", description = "Transaction not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN') or @transactionSecurity.isOwner(#id, authentication)")
@@ -84,13 +85,13 @@ public class TransactionController {
         return transactionService.getById(id);
     }
 
-    @Operation(summary = "Consulter une transaction par référence publique (UUID)")
+    @Operation(summary = "Retrieve a transaction by public reference (UUID)")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Transaction trouvée",
+            @ApiResponse(responseCode = "200", description = "Transaction found",
                     content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-            @ApiResponse(responseCode = "400", description = "UUID invalide",
+            @ApiResponse(responseCode = "400", description = "Invalid UUID",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Référence introuvable",
+            @ApiResponse(responseCode = "404", description = "Reference not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN') or @transactionSecurity.isOwnerByReference(#reference, authentication)")
@@ -99,30 +100,30 @@ public class TransactionController {
         return transactionService.getByReference(reference);
     }
 
-    @Operation(summary = "Modifier le libellé d'une transaction",
-            description = "Seul le libellé est modifiable ; montant, type et solde sont immuables.")
+    @Operation(summary = "Update a transaction description",
+            description = "Only the description can be modified; the amount, type, and balance are immutable.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Libellé mis à jour",
+            @ApiResponse(responseCode = "200", description = "Description updated",
                     content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Données invalides",
+            @ApiResponse(responseCode = "400", description = "Invalid data",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Transaction introuvable",
+            @ApiResponse(responseCode = "404", description = "Transaction not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN') or @transactionSecurity.isOwner(#id, authentication)")
     @PatchMapping("/{id}")
     public TransactionResponse updateDescription(@PathVariable Long id,
-            @Valid @RequestBody TransactionUpdateRequest request) {
+                                                 @Valid @RequestBody TransactionUpdateRequest request) {
         return transactionService.updateDescription(id, request);
     }
 
-    @Operation(summary = "Supprimer une transaction non aboutie",
-            description = "Autorisé uniquement pour les statuts PENDING et FAILED.")
+    @Operation(summary = "Delete an unsuccessful transaction",
+            description = "Allowed only for PENDING and FAILED statuses.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Transaction supprimée"),
-            @ApiResponse(responseCode = "404", description = "Transaction introuvable",
+            @ApiResponse(responseCode = "204", description = "Transaction deleted"),
+            @ApiResponse(responseCode = "404", description = "Transaction not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Transaction SUCCESS : suppression interdite",
+            @ApiResponse(responseCode = "409", description = "SUCCESS transaction: deletion not allowed",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasRole('ADMIN')")

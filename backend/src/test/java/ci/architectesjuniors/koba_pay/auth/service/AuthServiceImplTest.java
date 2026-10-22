@@ -33,10 +33,9 @@ import ci.architectesjuniors.koba_pay.user.mapper.UserMapper;
 import ci.architectesjuniors.koba_pay.user.repository.UserRepository;
 
 /**
- * Tests unitaires d'AuthServiceImpl : toutes les dépendances sont simulées
- * (mocks),
- * aucune base de données ni serveur n'est démarré. On vérifie uniquement la
- * logique du service.
+ * Unit tests for AuthServiceImpl: all dependencies are mocked,
+ * and no database or server is started. Only the service's own logic is
+ * verified.
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
@@ -50,8 +49,8 @@ class AuthServiceImplTest {
     PasswordEncoder passwordEncoder;
     @Mock
     JwtService jwtService;
-    @Mock // NOUVEAU : gère les refresh tokens (testé séparément dans
-          // RefreshTokenServiceTest)
+    @Mock // NEW: manages refresh tokens (tested separately in
+    // RefreshTokenServiceTest)
     RefreshTokenService refreshTokenService;
     @Mock
     LoginAttemptService attempts;
@@ -62,7 +61,7 @@ class AuthServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        // MODIFIÉ : refreshTokenService est le 4e paramètre du constructeur
+        // MODIFIED: refreshTokenService is the 4th constructor parameter
         service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, refreshTokenService, attempts,
                 mapper);
     }
@@ -83,8 +82,8 @@ class AuthServiceImplTest {
         when(passwordEncoder.encode("Secret123")).thenReturn("hash");
         when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(jwtService.generate(any(), eq(Role.USER))).thenReturn("jwt");
-        when(jwtService.expiresInSeconds()).thenReturn(3600L); // MODIFIÉ : 1h
-        when(refreshTokenService.issue(any())).thenReturn("refresh"); // NOUVEAU
+        when(jwtService.expiresInSeconds()).thenReturn(3600L); // MODIFIED: 1h
+        when(refreshTokenService.issue(any())).thenReturn("refresh"); // NEW
         UserResponse userResponse = mock(UserResponse.class);
         when(mapper.toResponse(any(UserEntity.class))).thenReturn(userResponse);
 
@@ -104,7 +103,7 @@ class AuthServiceImplTest {
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(3600L);
         assertThat(response.user()).isSameAs(userResponse);
-        assertThat(response.refreshToken()).isEqualTo("refresh"); // NOUVEAU
+        assertThat(response.refreshToken()).isEqualTo("refresh"); // NEW
     }
 
     @Test
@@ -115,7 +114,7 @@ class AuthServiceImplTest {
                 .isInstanceOf(DuplicateResourceException.class);
 
         verify(userRepository, never()).saveAndFlush(any());
-        verifyNoInteractions(refreshTokenService); // NOUVEAU : aucune session créée en cas d'échec
+        verifyNoInteractions(refreshTokenService); // NEW: no session is created on failure
     }
 
     @Test
@@ -144,12 +143,12 @@ class AuthServiceImplTest {
         when(userRepository.findByPhoneNumber(PHONE)).thenReturn(Optional.of(storedUser()));
         when(passwordEncoder.matches("Secret123", "hash")).thenReturn(true);
         when(jwtService.generate(1L, Role.USER)).thenReturn("jwt");
-        when(refreshTokenService.issue(1L)).thenReturn("refresh"); // NOUVEAU
+        when(refreshTokenService.issue(1L)).thenReturn("refresh"); // NEW
 
         AuthResponse response = service.login(new LoginRequest("0701020304", "Secret123"));
 
         assertThat(response.accessToken()).isEqualTo("jwt");
-        assertThat(response.refreshToken()).isEqualTo("refresh"); // NOUVEAU
+        assertThat(response.refreshToken()).isEqualTo("refresh"); // NEW
         verify(attempts).reset(PHONE);
         verify(attempts, never()).recordFailure(any());
     }
@@ -177,7 +176,7 @@ class AuthServiceImplTest {
         verify(attempts).recordFailure(PHONE);
         verify(attempts, never()).reset(any());
         verify(jwtService, never()).generate(any(), any());
-        verifyNoInteractions(refreshTokenService); // NOUVEAU : mauvais mot de passe = pas de refresh token
+        verifyNoInteractions(refreshTokenService); // NEW: wrong password = no refresh token issued
     }
 
     @Test
@@ -188,7 +187,7 @@ class AuthServiceImplTest {
                 .isInstanceOf(InvalidCredentialsException.class)
                 .hasMessage("Identifiants invalides");
 
-        verify(passwordEncoder).matches(eq("Secret123"), any()); // temps de réponse équivalent
+        verify(passwordEncoder).matches(eq("Secret123"), any()); // equivalent response time (prevents user enumeration via timing)
         verify(attempts).recordFailure(PHONE);
     }
 
@@ -200,15 +199,15 @@ class AuthServiceImplTest {
                 .isInstanceOf(TooManyAttemptsException.class);
 
         verifyNoInteractions(userRepository);
-        verifyNoInteractions(refreshTokenService); // NOUVEAU
+        verifyNoInteractions(refreshTokenService); // NEW
     }
 
-    // ---------- refresh (NOUVEAU) ----------
+    // ---------- refresh (NEW) ----------
 
     @Test
     void refresh_valid_returnsNewAccessAndRefreshTokens() {
-        // La rotation (vérifier + consommer l'ancien + créer le nouveau) est simulée :
-        // son vrai comportement est testé dans RefreshTokenServiceTest.
+        // The rotation (verify + consume the old token + create the new one) is mocked:
+        // its real behavior is tested in RefreshTokenServiceTest.
         when(refreshTokenService.rotate("old"))
                 .thenReturn(new RefreshTokenService.Rotation(1L, "newRefresh"));
         when(userRepository.findById(1L)).thenReturn(Optional.of(storedUser()));
@@ -221,7 +220,7 @@ class AuthServiceImplTest {
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(3600L);
         assertThat(response.refreshToken()).isEqualTo("newRefresh");
-        assertThat(response.user()).isNull(); // le client a déjà le profil depuis le login
+        assertThat(response.user()).isNull(); // the client already has the profile from the login response
     }
 
     @Test
@@ -237,8 +236,8 @@ class AuthServiceImplTest {
 
     @Test
     void refresh_userDeletedMeanwhile_throwsInvalidRefreshToken() {
-        // Le token est valide mais le compte n'existe plus : aucun accessToken ne doit
-        // être émis.
+        // The token is valid but the account no longer exists: no access token must
+        // be issued.
         when(refreshTokenService.rotate("old"))
                 .thenReturn(new RefreshTokenService.Rotation(1L, "newRefresh"));
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
@@ -249,7 +248,7 @@ class AuthServiceImplTest {
         verify(jwtService, never()).generate(any(), any());
     }
 
-    // ---------- logout (NOUVEAU) ----------
+    // ---------- logout (NEW) ----------
 
     @Test
     void logout_revokesTheSession() {

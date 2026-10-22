@@ -32,27 +32,27 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Transfers", description = "Money transfers between KobaPay users")
 public class TransferController {
 
-    private final TransferService transferService;
+        private final TransferService transferService;
 
-    @Operation(summary = "Send money to another KobaPay user", description = "Debits the authenticated user's wallet and credits the wallet of the user owning the given "
-            + "phone number, atomically. The sender is always the authenticated user. "
-            + "The recipient sees a deposit mentioning the sender; the sender sees a withdrawal mentioning "
-            + "the recipient. Returns the sender-side transaction.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Transfer completed; sender-side transaction", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Invalid data (phone number, amount or note)", content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "A wallet could not be found", content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Unknown recipient, transfer to oneself, or concurrent balance update", content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "422", description = "Insufficient balance", content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping
-    public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request,
-            @Parameter(hidden = true) @AuthenticationPrincipal AuthUser currentUser) {
-        TransactionResponse sent = transferService.transfer(currentUser.id(), request);
-        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/api/v1/transactions/{id}").buildAndExpand(sent.id()).toUri();
-        return ResponseEntity.created(location).body(sent);
-    }
+        @Operation(summary = "Send money to another KobaPay user", description = "Debits the authenticated user's wallet and credits the wallet of the user owning the given "
+                        + "phone number, atomically. The sender is always the authenticated user. "
+                        + "The recipient sees a deposit mentioning the sender; the sender sees a withdrawal mentioning "
+                        + "the recipient. Returns the sender-side transaction.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "201", description = "Transfer completed; sender-side transaction", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Invalid data (phone number or amount)", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                        @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                        @ApiResponse(responseCode = "404", description = "A wallet could not be found", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                        @ApiResponse(responseCode = "409", description = "Unknown recipient, transfer to oneself, or concurrent balance update", content = @Content(schema = @Schema(implementation = ApiError.class))),
+                        @ApiResponse(responseCode = "422", description = "Insufficient balance", content = @Content(schema = @Schema(implementation = ApiError.class)))
+        })
+        @PreAuthorize("isAuthenticated()")
+        @PostMapping
+        public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request,
+                        @Parameter(hidden = true) @AuthenticationPrincipal AuthUser currentUser) {
+                TransactionResponse sent = transferService.transfer(currentUser.id(), request);
+                URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                                .path("/api/v1/transactions/{id}").buildAndExpand(sent.id()).toUri();
+                return ResponseEntity.created(location).body(sent);
+        }
 }
