@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_BASE_URL } from '@core/config/app-config';
-import { Register } from '@features/auth/register/register';
+import { Register } from '@/features/auth/register/register';
+import { AppConfigService } from '@/core/config/app-config.service';
 
 describe('Register', () => {
   let fixture: ComponentFixture<Register>;
@@ -32,7 +32,7 @@ describe('Register', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: API_BASE_URL, useValue: 'http://api.test' },
+        { provide: AppConfigService, useValue: 'http://api.test' },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -48,7 +48,9 @@ describe('Register', () => {
   it('does not call the API and shows errors when the form is empty', async () => {
     await submit();
     http.expectNone(() => true);
-    const errors = Array.from(element().querySelectorAll('[role="alert"]')).map((node) => node.textContent?.trim());
+    const errors = Array.from(element().querySelectorAll('[role="alert"]')).map((node) =>
+      node.textContent?.trim(),
+    );
     expect(errors).toContain('Saisissez votre nom.');
     expect(errors).toContain("Vous devez accepter les conditions d'utilisation.");
   });
@@ -78,11 +80,14 @@ describe('Register', () => {
     expect(request.request.body).toEqual({
       lastName: 'Koné',
       firstName: 'Awa',
-      phone: '+2250712345678',
+      phoneNumber: '+2250712345678', // was: phone
       email: 'awa.kone@exemple.com',
       password: 'secret123',
     });
-    request.flush({ message: 'Ce numéro est déjà utilisé.' }, { status: 409, statusText: 'Conflict' });
+    request.flush(
+      { message: 'Ce numéro est déjà utilisé.' },
+      { status: 409, statusText: 'Conflict' },
+    );
     await fixture.whenStable();
     fixture.detectChanges();
     expect(element().textContent).toContain('Ce numéro est déjà utilisé.');

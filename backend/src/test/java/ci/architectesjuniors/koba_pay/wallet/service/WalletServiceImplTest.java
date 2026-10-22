@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -80,8 +81,9 @@ class WalletServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        // WalletMapper est un simple convertisseur : on utilise le vrai.
-        service = new WalletServiceImpl(walletRepository, transactionService, new WalletMapper());
+        // WalletMapper est un simple convertisseur : on utilise l'implémentation générée par MapStruct.
+        service = new WalletServiceImpl(walletRepository, transactionService,
+                Mappers.getMapper(WalletMapper.class));
     }
 
     // ------------------------------------------------------------------
@@ -105,7 +107,7 @@ class WalletServiceImplTest {
     // ------------------------------------------------------------------
     private TransactionResponse transactionResponse(TransactionType type) {
         return new TransactionResponse(100L, UUID.randomUUID(), 1L, type, TransactionStatus.SUCCESS,
-                new BigDecimal("1000"), new BigDecimal("3500"), "test", Instant.now());
+                new BigDecimal("1000"), new BigDecimal("3500"), "test", Instant.now(), null, null);
     }
 
     // ==================================================================

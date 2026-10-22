@@ -50,6 +50,12 @@ const CLIENT_NAVIGATION: readonly ClientNavigationItem[] = [
     route: '/transactions',
     activeOptions: { ...BASE_MATCH, fragment: 'exact' },
   },
+  {
+    label: 'Transfert',
+    icon: 'swap',
+    route: '/transfer',
+    activeOptions: { ...BASE_MATCH, fragment: 'exact' },
+  },
 ];
 
 /** Layout of the client area: white sidebar + routed page. */

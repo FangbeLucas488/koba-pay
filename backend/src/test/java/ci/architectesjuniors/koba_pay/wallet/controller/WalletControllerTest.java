@@ -74,10 +74,10 @@ class WalletControllerTest {
 
         // Transaction de test renvoyée après un dépôt (solde après = 3500)
         private static final TransactionResponse TRANSACTION = new TransactionResponse(
-                        100L, UUID.fromString("3f2b8c1e-5d4a-4e9b-8a7c-1d2e3f4a5b6c"), 1L,
-                        TransactionType.DEPOSIT, TransactionStatus.SUCCESS,
-                        new BigDecimal("1000"), new BigDecimal("3500"), "Dépôt",
-                        Instant.parse("2026-10-07T10:00:00Z"));
+                100L, UUID.fromString("3f2b8c1e-5d4a-4e9b-8a7c-1d2e3f4a5b6c"), 1L,
+                TransactionType.DEPOSIT, TransactionStatus.SUCCESS,
+                new BigDecimal("1000"), new BigDecimal("3500"), "Dépôt",
+                Instant.parse("2026-10-07T10:00:00Z"), null, null);
 
         @Mock
         private WalletService walletService;

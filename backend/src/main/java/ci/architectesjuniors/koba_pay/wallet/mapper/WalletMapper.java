@@ -1,19 +1,19 @@
 package ci.architectesjuniors.koba_pay.wallet.mapper;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
+import ci.architectesjuniors.koba_pay.common.mapper.MapStructConfig;
 import ci.architectesjuniors.koba_pay.wallet.dto.WalletBalanceResponse;
 import ci.architectesjuniors.koba_pay.wallet.dto.WalletResponse;
 import ci.architectesjuniors.koba_pay.wallet.entity.WalletEntity;
 
-@Component
-public class WalletMapper {
+@Mapper(config = MapStructConfig.class)
+public interface WalletMapper {
 
-    public WalletResponse toResponse(WalletEntity w) {
-        return new WalletResponse(w.getId(), w.getUser().getId(), w.getBalance(), w.getCurrency(), w.getCreatedAt());
-    }
+    @Mapping(target = "userId", source = "user.id")
+    WalletResponse toResponse(WalletEntity wallet);
 
-    public WalletBalanceResponse toBalance(WalletEntity w) {
-        return new WalletBalanceResponse(w.getId(), w.getBalance(), w.getCurrency());
-    }
+    @Mapping(target = "walletId", source = "id")
+    WalletBalanceResponse toBalance(WalletEntity wallet);
 }

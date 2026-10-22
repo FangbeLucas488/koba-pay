@@ -1,15 +1,32 @@
 package ci.architectesjuniors.koba_pay.transaction.mapper;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
+import ci.architectesjuniors.koba_pay.common.mapper.MapStructConfig;
+import ci.architectesjuniors.koba_pay.transaction.dto.TransactionCounterparty;
 import ci.architectesjuniors.koba_pay.transaction.dto.TransactionResponse;
 import ci.architectesjuniors.koba_pay.transaction.entity.TransactionEntity;
+import ci.architectesjuniors.koba_pay.wallet.entity.WalletEntity;
 
-@Component
-public class TransactionMapper {
+@Mapper(config = MapStructConfig.class)
+public interface TransactionMapper {
 
-    public TransactionResponse toResponse(TransactionEntity t) {
-        return new TransactionResponse(t.getId(), t.getReference(), t.getWallet().getId(), t.getType(),
-                t.getStatus(), t.getAmount(), t.getBalanceAfter(), t.getDescription(), t.getCreatedAt());
-    }
+    /**
+     * {@code counterparty} and {@code transferReference} stay null for a regular
+     * deposit or withdrawal.
+     */
+    @Mapping(target = "walletId", source = "wallet.id")
+    @Mapping(target = "counterparty", source = "counterpartyWallet")
+    TransactionResponse toResponse(TransactionEntity transaction);
+
+    /**
+     * Exposes only the identity of the other party, never its email or wallet
+     * balance.
+     */
+    @Mapping(target = "userId", source = "user.id")
+    @Mapping(target = "lastName", source = "user.lastName")
+    @Mapping(target = "firstName", source = "user.firstName")
+    @Mapping(target = "phoneNumber", source = "user.phoneNumber")
+    TransactionCounterparty toCounterparty(WalletEntity wallet);
 }

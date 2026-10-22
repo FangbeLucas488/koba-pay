@@ -30,6 +30,10 @@ export const routes: Routes = [
           import('@/features/client/my-wallet/my-wallet').then((module) => module.MyWallet),
       },
       {
+        path: 'transfer',
+        loadComponent: () => import('@/features/client/transfer/transfer').then((m) => m.Transfer),
+      },
+      {
         path: 'operation',
         title: 'Dépôt / Retrait',
         loadComponent: () =>

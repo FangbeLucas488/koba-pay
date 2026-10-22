@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.mapstruct.factory.Mappers;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,35 +37,37 @@ import ci.architectesjuniors.koba_pay.transaction.entity.TransactionStatus;
 import ci.architectesjuniors.koba_pay.transaction.entity.TransactionType;
 import ci.architectesjuniors.koba_pay.transaction.mapper.TransactionMapper;
 import ci.architectesjuniors.koba_pay.transaction.repository.TransactionRepository;
-import ci.architectesjuniors.koba_pay.transaction.service.TransactionServiceImpl;
 import ci.architectesjuniors.koba_pay.wallet.entity.WalletEntity;
 import ci.architectesjuniors.koba_pay.wallet.repository.WalletRepository;
 
 /**
- * Tests unitaires de {@link TransactionServiceImpl}.
+ * Unit tests for {@link TransactionServiceImpl}.
  *
- * <h3>Pourquoi cette classe est la plus importante à tester</h3>
- * C'est le SEUL endroit du projet qui modifie le solde d'un portefeuille.
- * Une erreur ici = de l'argent faux. On teste donc le calcul du solde dans
- * tous les cas (dépôt, retrait, retrait exact, retrait trop élevé,
- * enchaînement)
- * et les règles de suppression.
+ * <h3>Why this class matters the most</h3>
+ * It is the ONLY place in the project that changes a wallet balance.
+ * A bug here means wrong money. So we test the balance computation in every
+ * case (deposit, withdrawal, exact withdrawal, withdrawal above the balance,
+ * chained operations), the search filters and the deletion rules.
  *
- * <h3>Rappel des outils</h3>
+ * <h3>Tools used</h3>
  * <ul>
- * <li>{@code @Mock} : faux repository, aucune vraie base de données ;</li>
- * <li>{@code ArgumentCaptor} : récupère l'objet réellement passé à
- * {@code save()} pour l'inspecter ;</li>
- * <li>Schéma de chaque test : Given (préparation) / When (action) / Then
- * (vérification).</li>
+ * <li>{@code @Mock}: fake repositories, no real database;</li>
+ * <li>{@code ArgumentCaptor}: grabs the object really passed to a mock so we
+ * can inspect it;</li>
+ * <li>Each test follows Given (setup) / When (action) / Then (assertions).</li>
  * </ul>
  *
- * Lancer uniquement cette classe :
+ * Run only this class:
  * {@code ./mvnw test -Dtest=TransactionServiceImplTest}
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("TransactionServiceImpl")
 class TransactionServiceImplTest {
+
+    private static final Long EXISTING_WALLET_ID = 1L;
+    private static final Long UNKNOWN_WALLET_ID = 99L;
+    private static final Long EXISTING_TRANSACTION_ID = 100L;
+    private static final Long UNKNOWN_TRANSACTION_ID = 999L;
 
     @Mock
     private TransactionRepository transactionRepository;
@@ -72,191 +75,210 @@ class TransactionServiceImplTest {
     @Mock
     private WalletRepository walletRepository;
 
-    private TransactionServiceImpl service;
+    private TransactionServiceImpl transactionService;
 
     @BeforeEach
     void setUp() {
-        service = new TransactionServiceImpl(transactionRepository, walletRepository, new TransactionMapper());
+        transactionService = new TransactionServiceImpl(
+                transactionRepository, walletRepository, Mappers.getMapper(TransactionMapper.class));
     }
 
     // ------------------------------------------------------------------
-    // Utilitaire : portefeuille id=1 avec le solde demandé (en XOF)
+    // Helper: builds the wallet (id = 1) with the requested balance (in XOF)
     // ------------------------------------------------------------------
-    private WalletEntity wallet(String balance) {
+    private WalletEntity buildWalletWithBalance(String balance) {
         WalletEntity wallet = new WalletEntity();
-        wallet.setId(1L);
+        wallet.setId(EXISTING_WALLET_ID);
         wallet.setBalance(new BigDecimal(balance));
         return wallet;
     }
 
     // ------------------------------------------------------------------
-    // Utilitaire : transaction "telle qu'elle serait en base" avec le statut
-    // demandé
+    // Helper: builds a transaction "as it would be stored in the database"
+    // with the requested status
     // ------------------------------------------------------------------
-    private TransactionEntity transaction(TransactionStatus status) {
-        TransactionEntity tx = new TransactionEntity();
-        tx.setId(100L);
-        tx.setWallet(wallet("1000"));
-        tx.setType(TransactionType.DEPOSIT);
-        tx.setStatus(status);
-        tx.setAmount(new BigDecimal("500"));
-        tx.setBalanceAfter(new BigDecimal("1000"));
-        tx.setDescription("Dépôt");
-        tx.setCreatedAt(Instant.now());
-        return tx;
+    private TransactionEntity buildTransactionWithStatus(TransactionStatus status) {
+        TransactionEntity transaction = new TransactionEntity();
+        transaction.setId(EXISTING_TRANSACTION_ID);
+        transaction.setWallet(buildWalletWithBalance("1000"));
+        transaction.setType(TransactionType.DEPOSIT);
+        transaction.setStatus(status);
+        transaction.setAmount(new BigDecimal("500"));
+        transaction.setBalanceAfter(new BigDecimal("1000"));
+        transaction.setDescription("Deposit");
+        transaction.setCreatedAt(Instant.now());
+        return transaction;
     }
 
     // ------------------------------------------------------------------
-    // Utilitaire : programme save() pour qu'il se comporte comme JPA,
-    // c'est-à-dire renvoyer l'entité reçue avec un id attribué (100).
+    // Helper: makes save() behave like JPA, i.e. return the received entity
+    // with an assigned id (100).
     // ------------------------------------------------------------------
-    private void stubSave() {
-        when(transactionRepository.save(any(TransactionEntity.class))).thenAnswer(inv -> {
-            TransactionEntity saved = inv.getArgument(0);
-            saved.setId(100L);
-            return saved;
+    private void stubSaveToReturnEntityWithGeneratedId() {
+        when(transactionRepository.save(any(TransactionEntity.class))).thenAnswer(invocation -> {
+            TransactionEntity savedTransaction = invocation.getArgument(0);
+            savedTransaction.setId(EXISTING_TRANSACTION_ID);
+            return savedTransaction;
         });
     }
 
     // ==================================================================
-    // CRÉATION : DÉPÔT
+    // CREATE: DEPOSIT
     // ==================================================================
 
     @Test
-    @DisplayName("create DEPOSIT : augmente le solde et renvoie le solde après opération")
-    void create_deposit_shouldIncreaseBalance() {
-        // GIVEN : un portefeuille à 1000 XOF
-        WalletEntity wallet = wallet("1000");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
-        stubSave();
+    @DisplayName("create DEPOSIT: increases the balance and returns the balance after the operation")
+    void create_withDeposit_shouldIncreaseWalletBalance() {
+        // GIVEN: a wallet holding 1000 XOF
+        WalletEntity wallet = buildWalletWithBalance("1000");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
+        stubSaveToReturnEntityWithGeneratedId();
 
-        // WHEN : on dépose 500 XOF
-        TransactionResponse response = service.create(
-                new TransactionCreateRequest(1L, TransactionType.DEPOSIT, new BigDecimal("500"), "Dépôt"));
+        // WHEN: we deposit 500 XOF
+        TransactionResponse response = transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.DEPOSIT, new BigDecimal("500"), "Deposit"));
 
-        // THEN : 1000 + 500 = 1500, sur le portefeuille ET dans la réponse
+        // THEN: 1000 + 500 = 1500, both on the wallet AND in the response
         assertThat(wallet.getBalance()).isEqualByComparingTo("1500");
         assertThat(response.balanceAfter()).isEqualByComparingTo("1500");
         assertThat(response.amount()).isEqualByComparingTo("500");
         assertThat(response.type()).isEqualTo(TransactionType.DEPOSIT);
         assertThat(response.status()).isEqualTo(TransactionStatus.SUCCESS);
-        assertThat(response.walletId()).isEqualTo(1L);
-        assertThat(response.reference()).isNotNull(); // UUID public généré
+        assertThat(response.walletId()).isEqualTo(EXISTING_WALLET_ID);
+        assertThat(response.reference()).isNotNull(); // public UUID is generated
     }
 
     @Test
-    @DisplayName("create : enregistre une transaction SUCCESS rattachée au bon portefeuille")
-    void create_shouldSaveTransactionWithExpectedFields() {
-        WalletEntity wallet = wallet("1000");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
-        stubSave();
+    @DisplayName("create: saves a SUCCESS transaction attached to the right wallet")
+    void create_shouldSaveSuccessfulTransactionLinkedToWallet() {
+        // GIVEN
+        WalletEntity wallet = buildWalletWithBalance("1000");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
+        stubSaveToReturnEntityWithGeneratedId();
 
-        service.create(new TransactionCreateRequest(1L, TransactionType.DEPOSIT, new BigDecimal("500"), "Salaire"));
+        // WHEN
+        transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.DEPOSIT, new BigDecimal("500"), "Salary"));
 
-        // On capture l'entité réellement envoyée à save() pour contrôler chaque champ.
-        ArgumentCaptor<TransactionEntity> captor = ArgumentCaptor.forClass(TransactionEntity.class);
-        verify(transactionRepository).save(captor.capture());
-        TransactionEntity saved = captor.getValue();
+        // THEN: capture the entity really sent to save() and check every field
+        ArgumentCaptor<TransactionEntity> transactionCaptor = ArgumentCaptor.forClass(TransactionEntity.class);
+        verify(transactionRepository).save(transactionCaptor.capture());
+        TransactionEntity savedTransaction = transactionCaptor.getValue();
 
-        assertThat(saved.getWallet()).isSameAs(wallet);
-        assertThat(saved.getType()).isEqualTo(TransactionType.DEPOSIT);
-        assertThat(saved.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
-        assertThat(saved.getAmount()).isEqualByComparingTo("500");
-        assertThat(saved.getBalanceAfter()).isEqualByComparingTo("1500");
-        assertThat(saved.getDescription()).isEqualTo("Salaire");
+        assertThat(savedTransaction.getWallet()).isSameAs(wallet);
+        assertThat(savedTransaction.getType()).isEqualTo(TransactionType.DEPOSIT);
+        assertThat(savedTransaction.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
+        assertThat(savedTransaction.getAmount()).isEqualByComparingTo("500");
+        assertThat(savedTransaction.getBalanceAfter()).isEqualByComparingTo("1500");
+        assertThat(savedTransaction.getDescription()).isEqualTo("Salary");
     }
 
     // ==================================================================
-    // CRÉATION : RETRAIT
+    // CREATE: WITHDRAWAL
     // ==================================================================
 
     @Test
-    @DisplayName("create WITHDRAWAL : diminue le solde")
-    void create_withdrawal_shouldDecreaseBalance() {
-        WalletEntity wallet = wallet("1000");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
-        stubSave();
+    @DisplayName("create WITHDRAWAL: decreases the balance")
+    void create_withWithdrawal_shouldDecreaseWalletBalance() {
+        // GIVEN
+        WalletEntity wallet = buildWalletWithBalance("1000");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
+        stubSaveToReturnEntityWithGeneratedId();
 
-        TransactionResponse response = service.create(
-                new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("400"), null));
+        // WHEN: we withdraw 400 XOF, without a description
+        TransactionResponse response = transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.WITHDRAWAL, new BigDecimal("400"), null));
 
-        assertThat(wallet.getBalance()).isEqualByComparingTo("600"); // 1000 - 400
+        // THEN: 1000 - 400 = 600
+        assertThat(wallet.getBalance()).isEqualByComparingTo("600");
         assertThat(response.balanceAfter()).isEqualByComparingTo("600");
         assertThat(response.type()).isEqualTo(TransactionType.WITHDRAWAL);
-        assertThat(response.description()).isNull(); // libellé facultatif
+        assertThat(response.description()).isNull(); // the description is optional
     }
 
     @Test
-    @DisplayName("create WITHDRAWAL : autorise de retirer exactement tout le solde (cas limite)")
-    void create_withdrawal_shouldAllowEmptyingTheWallet() {
-        WalletEntity wallet = wallet("1000");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
-        stubSave();
+    @DisplayName("create WITHDRAWAL: allows withdrawing exactly the whole balance (boundary case)")
+    void create_withWithdrawalEqualToBalance_shouldEmptyWallet() {
+        // GIVEN
+        WalletEntity wallet = buildWalletWithBalance("1000");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
+        stubSaveToReturnEntityWithGeneratedId();
 
-        service.create(new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("1000"), null));
+        // WHEN
+        transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.WITHDRAWAL, new BigDecimal("1000"), null));
 
+        // THEN
         assertThat(wallet.getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test
-    @DisplayName("create WITHDRAWAL : refuse 1 XOF de plus que le solde (cas limite)")
-    void create_withdrawal_shouldFailWhenOneXofTooMuch() {
-        WalletEntity wallet = wallet("1000");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
+    @DisplayName("create WITHDRAWAL: refuses 1 XOF more than the balance (boundary case)")
+    void create_withWithdrawalOneXofAboveBalance_shouldThrowInsufficientBalance() {
+        // GIVEN
+        WalletEntity wallet = buildWalletWithBalance("1000");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
 
-        assertThatThrownBy(() -> service.create(
-                new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("1001"), null)))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.WITHDRAWAL, new BigDecimal("1001"), null)))
                 .isInstanceOf(InsufficientBalanceException.class);
 
         assertThat(wallet.getBalance()).isEqualByComparingTo("1000");
     }
 
     @Test
-    @DisplayName("create WITHDRAWAL : solde insuffisant => exception, solde inchangé, rien d'enregistré")
-    void create_withdrawal_shouldFailWhenBalanceIsInsufficient() {
-        WalletEntity wallet = wallet("100");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
+    @DisplayName("create WITHDRAWAL: insufficient balance => exception, balance untouched, nothing saved")
+    void create_withWithdrawalAboveBalance_shouldThrowAndSaveNothing() {
+        // GIVEN: only 100 XOF available
+        WalletEntity wallet = buildWalletWithBalance("100");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
 
-        assertThatThrownBy(() -> service.create(
-                new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("500"), null)))
+        // WHEN / THEN: trying to withdraw 500 XOF
+        assertThatThrownBy(() -> transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.WITHDRAWAL, new BigDecimal("500"), null)))
                 .isInstanceOf(InsufficientBalanceException.class)
                 .hasMessageContaining("Solde insuffisant");
 
-        // Le solde n'a pas bougé et aucune transaction n'a été sauvegardée.
+        // The balance did not move and no transaction was saved.
         assertThat(wallet.getBalance()).isEqualByComparingTo("100");
         verify(transactionRepository, never()).save(any());
     }
 
     // ==================================================================
-    // CRÉATION : ENCHAÎNEMENT ET ERREURS
+    // CREATE: CHAINING AND ERRORS
     // ==================================================================
 
     @Test
-    @DisplayName("create : enchaîner dépôt puis retrait donne le bon solde final")
-    void create_shouldChainOperationsCorrectly() {
-        // Le même objet wallet est renvoyé aux deux appels : le solde évolue d'une
-        // opération à l'autre.
-        WalletEntity wallet = wallet("1000");
-        when(walletRepository.findById(1L)).thenReturn(Optional.of(wallet));
-        stubSave();
+    @DisplayName("create: a deposit followed by a withdrawal gives the right final balance")
+    void create_withDepositThenWithdrawal_shouldComputeCorrectFinalBalance() {
+        // GIVEN: the same wallet object is returned on both calls,
+        // so the balance evolves from one operation to the next.
+        WalletEntity wallet = buildWalletWithBalance("1000");
+        when(walletRepository.findById(EXISTING_WALLET_ID)).thenReturn(Optional.of(wallet));
+        stubSaveToReturnEntityWithGeneratedId();
 
-        TransactionResponse first = service.create(
-                new TransactionCreateRequest(1L, TransactionType.DEPOSIT, new BigDecimal("500"), null));
-        TransactionResponse second = service.create(
-                new TransactionCreateRequest(1L, TransactionType.WITHDRAWAL, new BigDecimal("200"), null));
+        // WHEN
+        TransactionResponse depositResponse = transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.DEPOSIT, new BigDecimal("500"), null));
+        TransactionResponse withdrawalResponse = transactionService.create(new TransactionCreateRequest(
+                EXISTING_WALLET_ID, TransactionType.WITHDRAWAL, new BigDecimal("200"), null));
 
-        assertThat(first.balanceAfter()).isEqualByComparingTo("1500"); // 1000 + 500
-        assertThat(second.balanceAfter()).isEqualByComparingTo("1300"); // 1500 - 200
+        // THEN
+        assertThat(depositResponse.balanceAfter()).isEqualByComparingTo("1500"); // 1000 + 500
+        assertThat(withdrawalResponse.balanceAfter()).isEqualByComparingTo("1300"); // 1500 - 200
         assertThat(wallet.getBalance()).isEqualByComparingTo("1300");
     }
 
     @Test
-    @DisplayName("create : lève ResourceNotFoundException si le portefeuille n'existe pas")
-    void create_shouldFailWhenWalletIsUnknown() {
-        when(walletRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("create: throws ResourceNotFoundException when the wallet does not exist")
+    void create_withUnknownWallet_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(walletRepository.findById(UNKNOWN_WALLET_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.create(
-                new TransactionCreateRequest(99L, TransactionType.DEPOSIT, new BigDecimal("500"), null)))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.create(new TransactionCreateRequest(
+                UNKNOWN_WALLET_ID, TransactionType.DEPOSIT, new BigDecimal("500"), null)))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
 
@@ -264,149 +286,248 @@ class TransactionServiceImplTest {
     }
 
     // ==================================================================
-    // LECTURE
+    // READ
     // ==================================================================
 
     @Test
-    @DisplayName("getById : retourne la transaction avec tous ses champs")
-    void getById_shouldReturnTransaction() {
-        when(transactionRepository.findById(100L)).thenReturn(Optional.of(transaction(TransactionStatus.SUCCESS)));
+    @DisplayName("getById: returns the transaction with all its fields")
+    void getById_withExistingTransaction_shouldReturnTransaction() {
+        // GIVEN
+        when(transactionRepository.findById(EXISTING_TRANSACTION_ID))
+                .thenReturn(Optional.of(buildTransactionWithStatus(TransactionStatus.SUCCESS)));
 
-        TransactionResponse response = service.getById(100L);
+        // WHEN
+        TransactionResponse response = transactionService.getById(EXISTING_TRANSACTION_ID);
 
-        assertThat(response.id()).isEqualTo(100L);
-        assertThat(response.walletId()).isEqualTo(1L);
+        // THEN
+        assertThat(response.id()).isEqualTo(EXISTING_TRANSACTION_ID);
+        assertThat(response.walletId()).isEqualTo(EXISTING_WALLET_ID);
         assertThat(response.amount()).isEqualByComparingTo("500");
         assertThat(response.status()).isEqualTo(TransactionStatus.SUCCESS);
     }
 
     @Test
-    @DisplayName("getById : lève ResourceNotFoundException si la transaction n'existe pas")
-    void getById_shouldThrowWhenUnknown() {
-        when(transactionRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("getById: throws ResourceNotFoundException when the transaction does not exist")
+    void getById_withUnknownTransaction_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(transactionRepository.findById(UNKNOWN_TRANSACTION_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getById(99L))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.getById(UNKNOWN_TRANSACTION_ID))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
-    @DisplayName("getByReference : retrouve la transaction par son UUID public")
-    void getByReference_shouldReturnTransaction() {
-        TransactionEntity tx = transaction(TransactionStatus.SUCCESS);
-        when(transactionRepository.findByReference(tx.getReference())).thenReturn(Optional.of(tx));
+    @DisplayName("getByReference: finds the transaction by its public UUID")
+    void getByReference_withExistingReference_shouldReturnTransaction() {
+        // GIVEN
+        TransactionEntity transaction = buildTransactionWithStatus(TransactionStatus.SUCCESS);
+        when(transactionRepository.findByReference(transaction.getReference()))
+                .thenReturn(Optional.of(transaction));
 
-        TransactionResponse response = service.getByReference(tx.getReference());
+        // WHEN
+        TransactionResponse response = transactionService.getByReference(transaction.getReference());
 
-        assertThat(response.reference()).isEqualTo(tx.getReference());
+        // THEN
+        assertThat(response.reference()).isEqualTo(transaction.getReference());
     }
 
     @Test
-    @DisplayName("getByReference : lève ResourceNotFoundException si la référence est inconnue")
-    void getByReference_shouldThrowWhenUnknown() {
-        UUID reference = UUID.randomUUID();
-        when(transactionRepository.findByReference(reference)).thenReturn(Optional.empty());
+    @DisplayName("getByReference: throws ResourceNotFoundException when the reference is unknown")
+    void getByReference_withUnknownReference_shouldThrowResourceNotFound() {
+        // GIVEN
+        UUID unknownReference = UUID.randomUUID();
+        when(transactionRepository.findByReference(unknownReference)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getByReference(reference))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.getByReference(unknownReference))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    // ==================================================================
+    // SEARCH (findAll with filters)
+    // ==================================================================
+
     @Test
-    @DisplayName("findAll : convertit la page d'entités en page de DTOs")
-    void findAll_shouldMapPage() {
+    @DisplayName("findAll: maps the page of entities to a page of DTOs")
+    void findAll_withoutFilters_shouldMapEntityPageToDtoPage() {
+        // GIVEN
         Pageable pageable = PageRequest.of(0, 10);
-        when(transactionRepository.findAll(pageable))
-                .thenReturn(new PageImpl<>(List.of(transaction(TransactionStatus.SUCCESS)), pageable, 1));
+        when(transactionRepository.search(null, "", pageable)).thenReturn(
+                new PageImpl<>(List.of(buildTransactionWithStatus(TransactionStatus.SUCCESS)), pageable, 1));
 
-        PageResponse<TransactionResponse> page = service.findAll(pageable);
+        // WHEN
+        PageResponse<TransactionResponse> page = transactionService.findAll(null, null, pageable);
 
+        // THEN
         assertThat(page.content()).hasSize(1);
         assertThat(page.totalElements()).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("findByWallet : retourne l'historique d'un portefeuille existant")
-    void findByWallet_shouldReturnHistory() {
+    @DisplayName("findAll: a null search term becomes an empty term (no text filter)")
+    void findAll_withNullSearch_shouldUseEmptySearchTerm() {
+        // GIVEN
         Pageable pageable = PageRequest.of(0, 20);
-        when(walletRepository.existsById(1L)).thenReturn(true);
-        when(transactionRepository.findByWalletIdOrderByCreatedAtDesc(1L, pageable))
-                .thenReturn(new PageImpl<>(List.of(transaction(TransactionStatus.SUCCESS)), pageable, 1));
+        when(transactionRepository.search(null, "", pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        PageResponse<TransactionResponse> page = service.findByWallet(1L, pageable);
+        // WHEN
+        transactionService.findAll(null, null, pageable);
 
-        assertThat(page.content()).hasSize(1);
-        assertThat(page.content().get(0).walletId()).isEqualTo(1L);
+        // THEN
+        verify(transactionRepository).search(null, "", pageable);
     }
 
     @Test
-    @DisplayName("findByWallet : lève ResourceNotFoundException si le portefeuille n'existe pas")
-    void findByWallet_shouldThrowWhenWalletIsUnknown() {
-        when(walletRepository.existsById(99L)).thenReturn(false);
+    @DisplayName("findAll: a blank search term becomes an empty term (no text filter)")
+    void findAll_withBlankSearch_shouldUseEmptySearchTerm() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(transactionRepository.search(null, "", pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        assertThatThrownBy(() -> service.findByWallet(99L, PageRequest.of(0, 20)))
+        // WHEN
+        transactionService.findAll("    ", null, pageable);
+
+        // THEN
+        verify(transactionRepository).search(null, "", pageable);
+    }
+
+    @Test
+    @DisplayName("findAll: trims, lowercases and wraps the search term with % for a partial match")
+    void findAll_withSearchTerm_shouldNormalizeTermForPartialMatch() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(transactionRepository.search(null, "%john%", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // WHEN: the raw term has spaces and mixed case
+        transactionService.findAll("  JoHn  ", null, pageable);
+
+        // THEN
+        verify(transactionRepository).search(null, "%john%", pageable);
+    }
+
+    @Test
+    @DisplayName("findAll: forwards the type filter to the repository")
+    void findAll_withTypeFilter_shouldForwardTypeToRepository() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(transactionRepository.search(TransactionType.WITHDRAWAL, "", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // WHEN
+        transactionService.findAll(null, TransactionType.WITHDRAWAL, pageable);
+
+        // THEN
+        verify(transactionRepository).search(TransactionType.WITHDRAWAL, "", pageable);
+    }
+
+    @Test
+    @DisplayName("findByWallet: returns the history of an existing wallet")
+    void findByWallet_withExistingWallet_shouldReturnHistory() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(walletRepository.existsById(EXISTING_WALLET_ID)).thenReturn(true);
+        when(transactionRepository.findByWalletIdOrderByCreatedAtDesc(EXISTING_WALLET_ID, pageable))
+                .thenReturn(new PageImpl<>(List.of(buildTransactionWithStatus(TransactionStatus.SUCCESS)), pageable, 1));
+
+        // WHEN
+        PageResponse<TransactionResponse> page = transactionService.findByWallet(EXISTING_WALLET_ID, pageable);
+
+        // THEN
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.content().get(0).walletId()).isEqualTo(EXISTING_WALLET_ID);
+    }
+
+    @Test
+    @DisplayName("findByWallet: throws ResourceNotFoundException when the wallet does not exist")
+    void findByWallet_withUnknownWallet_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(walletRepository.existsById(UNKNOWN_WALLET_ID)).thenReturn(false);
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.findByWallet(UNKNOWN_WALLET_ID, PageRequest.of(0, 20)))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        // Inutile d'interroger les transactions d'un portefeuille qui n'existe pas.
+        // No need to query the transactions of a wallet that does not exist.
         verify(transactionRepository, never()).findByWalletIdOrderByCreatedAtDesc(any(), any());
     }
 
     // ==================================================================
-    // MISE À JOUR DU LIBELLÉ
+    // UPDATE DESCRIPTION
     // ==================================================================
 
     @Test
-    @DisplayName("updateDescription : change uniquement le libellé (montant et solde intacts)")
-    void updateDescription_shouldChangeOnlyDescription() {
-        when(transactionRepository.findById(100L)).thenReturn(Optional.of(transaction(TransactionStatus.SUCCESS)));
+    @DisplayName("updateDescription: changes only the description (amount and balance untouched)")
+    void updateDescription_withExistingTransaction_shouldChangeOnlyDescription() {
+        // GIVEN
+        when(transactionRepository.findById(EXISTING_TRANSACTION_ID))
+                .thenReturn(Optional.of(buildTransactionWithStatus(TransactionStatus.SUCCESS)));
 
-        TransactionResponse response = service.updateDescription(100L, new TransactionUpdateRequest("Nouveau libellé"));
+        // WHEN
+        TransactionResponse response = transactionService.updateDescription(
+                EXISTING_TRANSACTION_ID, new TransactionUpdateRequest("New description"));
 
-        assertThat(response.description()).isEqualTo("Nouveau libellé");
+        // THEN
+        assertThat(response.description()).isEqualTo("New description");
         assertThat(response.amount()).isEqualByComparingTo("500");
         assertThat(response.balanceAfter()).isEqualByComparingTo("1000");
         assertThat(response.type()).isEqualTo(TransactionType.DEPOSIT);
     }
 
     @Test
-    @DisplayName("updateDescription : lève ResourceNotFoundException si la transaction n'existe pas")
-    void updateDescription_shouldThrowWhenUnknown() {
-        when(transactionRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("updateDescription: throws ResourceNotFoundException when the transaction does not exist")
+    void updateDescription_withUnknownTransaction_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(transactionRepository.findById(UNKNOWN_TRANSACTION_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.updateDescription(99L, new TransactionUpdateRequest("x")))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.updateDescription(
+                UNKNOWN_TRANSACTION_ID, new TransactionUpdateRequest("any description")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     // ==================================================================
-    // SUPPRESSION
+    // DELETE
     // ==================================================================
 
     @Test
-    @DisplayName("delete : autorise la suppression d'une transaction PENDING")
-    void delete_shouldRemovePendingTransaction() {
-        TransactionEntity pending = transaction(TransactionStatus.PENDING);
-        when(transactionRepository.findById(100L)).thenReturn(Optional.of(pending));
+    @DisplayName("delete: allows deleting a PENDING transaction")
+    void delete_withPendingTransaction_shouldDeleteIt() {
+        // GIVEN
+        TransactionEntity pendingTransaction = buildTransactionWithStatus(TransactionStatus.PENDING);
+        when(transactionRepository.findById(EXISTING_TRANSACTION_ID)).thenReturn(Optional.of(pendingTransaction));
 
-        service.delete(100L);
+        // WHEN
+        transactionService.delete(EXISTING_TRANSACTION_ID);
 
-        verify(transactionRepository).delete(pending);
+        // THEN
+        verify(transactionRepository).delete(pendingTransaction);
     }
 
     @Test
-    @DisplayName("delete : autorise la suppression d'une transaction FAILED")
-    void delete_shouldRemoveFailedTransaction() {
-        TransactionEntity failed = transaction(TransactionStatus.FAILED);
-        when(transactionRepository.findById(100L)).thenReturn(Optional.of(failed));
+    @DisplayName("delete: allows deleting a FAILED transaction")
+    void delete_withFailedTransaction_shouldDeleteIt() {
+        // GIVEN
+        TransactionEntity failedTransaction = buildTransactionWithStatus(TransactionStatus.FAILED);
+        when(transactionRepository.findById(EXISTING_TRANSACTION_ID)).thenReturn(Optional.of(failedTransaction));
 
-        service.delete(100L);
+        // WHEN
+        transactionService.delete(EXISTING_TRANSACTION_ID);
 
-        verify(transactionRepository).delete(failed);
+        // THEN
+        verify(transactionRepository).delete(failedTransaction);
     }
 
     @Test
-    @DisplayName("delete : refuse de supprimer une transaction SUCCESS (immuable)")
-    void delete_shouldRefuseSuccessfulTransaction() {
-        when(transactionRepository.findById(100L)).thenReturn(Optional.of(transaction(TransactionStatus.SUCCESS)));
+    @DisplayName("delete: refuses to delete a SUCCESS transaction (immutable)")
+    void delete_withSuccessfulTransaction_shouldThrowBusinessRuleException() {
+        // GIVEN
+        when(transactionRepository.findById(EXISTING_TRANSACTION_ID))
+                .thenReturn(Optional.of(buildTransactionWithStatus(TransactionStatus.SUCCESS)));
 
-        assertThatThrownBy(() -> service.delete(100L))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.delete(EXISTING_TRANSACTION_ID))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("immuable");
 
@@ -414,11 +535,13 @@ class TransactionServiceImplTest {
     }
 
     @Test
-    @DisplayName("delete : lève ResourceNotFoundException si la transaction n'existe pas")
-    void delete_shouldThrowWhenUnknown() {
-        when(transactionRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("delete: throws ResourceNotFoundException when the transaction does not exist")
+    void delete_withUnknownTransaction_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(transactionRepository.findById(UNKNOWN_TRANSACTION_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.delete(99L))
+        // WHEN / THEN
+        assertThatThrownBy(() -> transactionService.delete(UNKNOWN_TRANSACTION_ID))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verify(transactionRepository, never()).delete(any());

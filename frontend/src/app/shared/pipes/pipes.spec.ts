@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { FcfaPipe } from '@shared/pipes/fcfa.pipe';
-import { InitialsPipe } from '@shared/pipes/initials.pipe';
-import { SignedAmountPipe } from '@shared/pipes/signed-amount.pipe';
-import { TransactionReferencePipe } from '@shared/pipes/transaction-reference.pipe';
+import { FcfaPipe } from './fcfa.pipe';
+import { InitialsPipe } from './initials.pipe';
+import { SignedAmountPipe } from './signed-amount.pipe';
+import { TransactionReferencePipe } from './transaction-reference.pipe';
 
 describe('display pipes', () => {
   it('groups FCFA amounts by thousands with a non-breaking space', () => {

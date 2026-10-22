@@ -13,6 +13,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.mapstruct.factory.Mappers;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,9 +22,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ci.architectesjuniors.koba_pay.common.dto.PageResponse;
 import ci.architectesjuniors.koba_pay.common.exception.BusinessRuleException;
@@ -31,329 +35,642 @@ import ci.architectesjuniors.koba_pay.common.exception.ResourceNotFoundException
 import ci.architectesjuniors.koba_pay.transaction.repository.TransactionRepository;
 import ci.architectesjuniors.koba_pay.user.dto.UserRequest;
 import ci.architectesjuniors.koba_pay.user.dto.UserResponse;
+import ci.architectesjuniors.koba_pay.user.dto.UserUpdateRequest;
+import ci.architectesjuniors.koba_pay.user.entity.Role;
 import ci.architectesjuniors.koba_pay.user.entity.UserEntity;
 import ci.architectesjuniors.koba_pay.user.mapper.UserMapper;
 import ci.architectesjuniors.koba_pay.user.repository.UserRepository;
-import ci.architectesjuniors.koba_pay.user.service.UserServiceImpl;
 import ci.architectesjuniors.koba_pay.wallet.entity.WalletEntity;
 
 /**
- * Tests unitaires de {@link UserServiceImpl}.
+ * Unit tests for {@link UserServiceImpl}.
  *
- * <h3>Qu'est-ce qu'un test unitaire ?</h3>
- * Un test unitaire vérifie UNE classe de façon isolée, sans démarrer Spring,
- * sans base de données et sans réseau. Ici on teste uniquement la logique du
- * service ; les classes dont il dépend (les repositories) sont remplacées par
- * des <b>mocks</b> : des faux objets que l'on pilote nous-mêmes.
+ * <h3>What is a unit test?</h3>
+ * A unit test checks ONE class in isolation: no Spring, no database, no
+ * network. Here we only test the logic of the service; the classes it depends
+ * on (repositories, password encoder) are replaced by <b>mocks</b>: fake
+ * objects that we control ourselves.
  *
- * <h3>Comment lire ces tests ?</h3>
- * Chaque test suit le schéma "Given / When / Then" :
+ * <h3>How to read these tests</h3>
+ * Each test follows the "Given / When / Then" pattern:
  * <ul>
- * <li><b>Given</b> (étant donné) : on prépare le décor (données, comportement
- * des mocks) ;</li>
- * <li><b>When</b> (quand) : on appelle la méthode à tester ;</li>
- * <li><b>Then</b> (alors) : on vérifie le résultat et les effets de bord.</li>
+ * <li><b>Given</b>: we prepare the scene (data, behaviour of the mocks);</li>
+ * <li><b>When</b>: we call the method under test;</li>
+ * <li><b>Then</b>: we check the result and the side effects.</li>
  * </ul>
  *
- * <h3>Les outils utilisés</h3>
+ * <h3>Tools used</h3>
  * <ul>
- * <li><b>JUnit 5</b> : lance les méthodes annotées {@code @Test} ;</li>
- * <li><b>Mockito</b> : crée les mocks ({@code @Mock}), programme leurs réponses
- * ({@code when(...).thenReturn(...)}) et vérifie les appels
- * ({@code verify(...)}) ;</li>
- * <li><b>AssertJ</b> : écrit les vérifications de façon lisible
+ * <li><b>JUnit 5</b>: runs the methods annotated with {@code @Test};</li>
+ * <li><b>Mockito</b>: creates mocks ({@code @Mock}), programs their answers
+ * ({@code when(...).thenReturn(...)}) and checks calls
+ * ({@code verify(...)});</li>
+ * <li><b>AssertJ</b>: readable assertions
  * ({@code assertThat(x).isEqualTo(y)}).</li>
  * </ul>
  *
- * Lancer uniquement cette classe :
+ * <h3>Request bodies</h3>
+ * The request records are only built in the {@code buildXxxRequest} helpers
+ * below, so if a DTO changes, only those helpers need to be updated.
+ *
+ * Run only this class:
  * {@code ./mvnw test -Dtest=UserServiceImplTest}
  */
-// Active Mockito pour cette classe : il crée les @Mock avant chaque test et
-// signale les "stubs" inutilisés (un when(...) jamais déclenché = test mal
-// écrit).
+// Enables Mockito for this class: it creates the @Mock objects before each
+// test and reports unused stubs (a when(...) never triggered = badly written
+// test).
 @ExtendWith(MockitoExtension.class)
 @DisplayName("UserServiceImpl")
 class UserServiceImplTest {
 
-    // Requête type réutilisée par plusieurs tests.
-    // Noter les majuscules dans l'email : le service doit les passer en minuscules.
-    private static final UserRequest REQUEST = new UserRequest("Kouassi", "Yoann", "+2250712345678", "Yoann@Mail.CI");
+    private static final Long EXISTING_USER_ID = 1L;
+    private static final Long UNKNOWN_USER_ID = 99L;
+    private static final Long CURRENT_ADMIN_ID = 5L;
+    private static final Long WALLET_ID = 10L;
 
-    // Faux repository des utilisateurs : aucune vraie base n'est touchée.
+    private static final String RAW_PASSWORD = "Secret123";
+    private static final String ENCODED_PASSWORD = "encoded-secret-hash";
+
+    // Fake repository of users: no real database is touched.
     @Mock
     private UserRepository userRepository;
 
-    // Faux repository des transactions : utilisé uniquement par la suppression
-    // (pour savoir si le portefeuille a un historique).
+    // Fake repository of transactions: only used by the deletion rule
+    // (to know whether the wallet has a history).
     @Mock
     private TransactionRepository transactionRepository;
 
-    // La classe testée. On la construit à la main dans setUp() avec les mocks.
-    private UserServiceImpl service;
+    // Fake password encoder: we never want to run a real hash in a unit test.
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
-    // Exécutée AVANT CHAQUE test : chaque test repart d'un service neuf,
-    // donc les tests sont indépendants les uns des autres.
+    // The class under test, built by hand in setUp() with the mocks.
+    private UserServiceImpl userService;
+
+    // Runs BEFORE EACH test: every test starts with a brand new service,
+    // so tests are independent from each other.
     @BeforeEach
     void setUp() {
-        // Le UserMapper est un simple convertisseur sans dépendance : on utilise
-        // le vrai plutôt qu'un mock, ce qui teste aussi la conversion en passant.
-        service = new UserServiceImpl(userRepository, transactionRepository, new UserMapper());
+        // UserMapper is a simple converter without dependencies: we use the real one
+        // rather than a mock, which also tests the conversion along the way.
+        userService = new UserServiceImpl(userRepository, transactionRepository,
+                Mappers.getMapper(UserMapper.class), passwordEncoder);
     }
 
     // ------------------------------------------------------------------
-    // Méthode utilitaire : fabrique un utilisateur "tel qu'il serait en base"
-    // avec son portefeuille (id 10) et le solde demandé.
+    // Helper: "create user" request.
     // ------------------------------------------------------------------
-    private UserEntity user(Long id, BigDecimal walletBalance) {
+    private UserRequest buildCreateRequest(String lastName, String firstName, String phoneNumber,
+                                           String email, Role role) {
+        return new UserRequest(lastName, firstName, phoneNumber, email, RAW_PASSWORD, role);
+    }
+
+    // Note the capital letters in the email: the service must lowercase it.
+    private UserRequest buildDefaultCreateRequest() {
+        return buildCreateRequest("Kouassi", "Yoann", "+2250712345678", "Yoann@Mail.CI", Role.USER);
+    }
+
+    // ------------------------------------------------------------------
+    // Helper: "update user" request (no password: it cannot be changed here)
+    // ------------------------------------------------------------------
+    private UserUpdateRequest buildUpdateRequest(String lastName, String firstName, String phoneNumber,
+                                                 String email, Role role) {
+        return new UserUpdateRequest(lastName, firstName, phoneNumber, email, role);
+    }
+
+    private UserUpdateRequest buildDefaultUpdateRequest() {
+        return buildUpdateRequest("Kouassi", "Yoann", "+2250712345678", "Yoann@Mail.CI", Role.USER);
+    }
+
+    // ------------------------------------------------------------------
+    // Helper: builds a user "as it would be stored in the database", with
+    // its wallet (id 10), the requested balance and the requested role.
+    // ------------------------------------------------------------------
+    private UserEntity buildUser(Long id, BigDecimal walletBalance, Role role) {
         WalletEntity wallet = new WalletEntity();
-        wallet.setId(10L);
+        wallet.setId(WALLET_ID);
         wallet.setBalance(walletBalance);
 
-        UserEntity user = UserEntity.builder()
+        UserEntity user = buildUserWithoutWallet(id, role);
+        // attachWallet links both sides of the relation (user <-> wallet)
+        user.attachWallet(wallet);
+        return user;
+    }
+
+    private UserEntity buildUser(Long id, BigDecimal walletBalance) {
+        return buildUser(id, walletBalance, Role.USER);
+    }
+
+    private UserEntity buildUserWithoutWallet(Long id, Role role) {
+        return UserEntity.builder()
                 .id(id)
                 .lastName("Kouassi")
                 .firstName("Yoann")
                 .phoneNumber("+2250712345678")
                 .email("yoann@mail.ci")
+                .passwordHash(ENCODED_PASSWORD)
+                .role(role)
                 .createdAt(Instant.now())
                 .build();
-        // attachWallet relie les deux côtés de la relation (user <-> wallet)
-        user.attachWallet(wallet);
-        return user;
+    }
+
+    // ------------------------------------------------------------------
+    // Helper: makes saveAndFlush() behave like JPA, i.e. return the received entity.
+    // ------------------------------------------------------------------
+    private void stubSaveAndFlushToReturnReceivedEntity() {
+        when(userRepository.saveAndFlush(any(UserEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    // ------------------------------------------------------------------
+    // Helper: the phone number and the email of the default request are free.
+    // ------------------------------------------------------------------
+    private void stubDefaultPhoneAndEmailAsAvailable() {
+        when(userRepository.existsByPhoneNumber("+2250712345678")).thenReturn(false);
+        when(userRepository.existsByEmail("yoann@mail.ci")).thenReturn(false);
     }
 
     // ==================================================================
-    // CRÉATION
+    // CREATE
     // ==================================================================
 
     @Test
-    @DisplayName("create : enregistre l'utilisateur avec un portefeuille vide en XOF")
-    void create_shouldPersistUserWithEmptyXofWallet() {
-        // GIVEN : le téléphone et l'email ne sont pas encore utilisés.
-        // L'email est cherché en MINUSCULES car le service le normalise avant.
-        when(userRepository.existsByPhoneNumber("+2250712345678")).thenReturn(false);
-        when(userRepository.existsByEmail("yoann@mail.ci")).thenReturn(false);
-        // save() renvoie l'objet reçu (comme le ferait JPA, en ajoutant un id).
-        when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+    @DisplayName("create: saves the user with an empty XOF wallet")
+    void create_withValidRequest_shouldPersistUserWithEmptyXofWallet() {
+        // GIVEN: the phone number and the email are not used yet.
+        // The email is looked up in LOWERCASE because the service normalizes it first.
+        stubDefaultPhoneAndEmailAsAvailable();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        stubSaveAndFlushToReturnReceivedEntity();
 
         // WHEN
-        UserResponse response = service.create(REQUEST);
+        UserResponse response = userService.create(buildDefaultCreateRequest());
 
-        // THEN : on "capture" l'entité réellement envoyée à save() pour l'inspecter.
-        ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
-        verify(userRepository).save(captor.capture());
-        UserEntity saved = captor.getValue();
+        // THEN: capture the entity really sent to saveAndFlush() so we can inspect it.
+        ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).saveAndFlush(userCaptor.capture());
+        UserEntity savedUser = userCaptor.getValue();
 
-        assertThat(saved.getEmail()).isEqualTo("yoann@mail.ci"); // email normalisé
-        assertThat(saved.getWallet()).isNotNull(); // wallet créé automatiquement
-        assertThat(saved.getWallet().getUser()).isSameAs(saved); // relation bidirectionnelle OK
-        // isEqualByComparingTo : compare la valeur d'un BigDecimal (0 == 0.00)
-        assertThat(saved.getWallet().getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
-        assertThat(saved.getWallet().getCurrency()).isEqualTo("XOF");
+        assertThat(savedUser.getEmail()).isEqualTo("yoann@mail.ci"); // normalized email
+        assertThat(savedUser.getWallet()).isNotNull(); // wallet created automatically
+        assertThat(savedUser.getWallet().getUser()).isSameAs(savedUser); // bidirectional relation OK
+        // isEqualByComparingTo: compares the value of a BigDecimal (0 == 0.00)
+        assertThat(savedUser.getWallet().getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(savedUser.getWallet().getCurrency()).isEqualTo("XOF");
         assertThat(response.phoneNumber()).isEqualTo("+2250712345678");
     }
 
     @Test
-    @DisplayName("create : supprime les espaces autour du nom et du prénom")
-    void create_shouldTrimNames() {
-        when(userRepository.existsByPhoneNumber("+2250712345678")).thenReturn(false);
-        when(userRepository.existsByEmail("yoann@mail.ci")).thenReturn(false);
-        when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+    @DisplayName("create: stores the encoded password, never the raw one")
+    void create_withValidRequest_shouldStoreEncodedPassword() {
+        // GIVEN
+        stubDefaultPhoneAndEmailAsAvailable();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        stubSaveAndFlushToReturnReceivedEntity();
 
-        UserResponse response = service.create(
-                new UserRequest("  Kouassi  ", " Yoann ", "+2250712345678", "yoann@mail.ci"));
+        // WHEN
+        userService.create(buildDefaultCreateRequest());
 
+        // THEN
+        ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).saveAndFlush(userCaptor.capture());
+        assertThat(userCaptor.getValue().getPasswordHash()).isEqualTo(ENCODED_PASSWORD);
+        assertThat(userCaptor.getValue().getPasswordHash()).isNotEqualTo(RAW_PASSWORD);
+    }
+
+    @Test
+    @DisplayName("create: gives the user the role chosen by the administrator")
+    void create_withAdminRole_shouldSaveUserWithRequestedRole() {
+        // GIVEN
+        stubDefaultPhoneAndEmailAsAvailable();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        stubSaveAndFlushToReturnReceivedEntity();
+        UserRequest adminRequest = buildCreateRequest("Kouassi", "Yoann", "+2250712345678", "yoann@mail.ci",
+                Role.ADMIN);
+
+        // WHEN
+        UserResponse response = userService.create(adminRequest);
+
+        // THEN
+        ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).saveAndFlush(userCaptor.capture());
+        assertThat(userCaptor.getValue().getRole()).isEqualTo(Role.ADMIN);
+        assertThat(response.role()).isEqualTo("ADMIN");
+    }
+
+    @Test
+    @DisplayName("create: trims the spaces around the last name and the first name")
+    void create_withSurroundingSpaces_shouldTrimNames() {
+        // GIVEN
+        stubDefaultPhoneAndEmailAsAvailable();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        stubSaveAndFlushToReturnReceivedEntity();
+        UserRequest requestWithSpaces = buildCreateRequest("  Kouassi  ", " Yoann ", "+2250712345678",
+                "yoann@mail.ci", Role.USER);
+
+        // WHEN
+        UserResponse response = userService.create(requestWithSpaces);
+
+        // THEN
         assertThat(response.lastName()).isEqualTo("Kouassi");
         assertThat(response.firstName()).isEqualTo("Yoann");
     }
 
     @Test
-    @DisplayName("create : refuse un téléphone déjà utilisé (et ne sauvegarde rien)")
-    void create_shouldRejectDuplicatePhone() {
+    @DisplayName("create: normalizes a local phone number (0712345678) to the +225 format")
+    void create_withLocalPhoneFormat_shouldStoreInternationalPhoneNumber() {
+        // GIVEN: the service normalizes the phone BEFORE looking it up, so the
+        // repository is queried with the +225 form.
+        stubDefaultPhoneAndEmailAsAvailable();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        stubSaveAndFlushToReturnReceivedEntity();
+        UserRequest localFormatRequest = buildCreateRequest("Kouassi", "Yoann", "0712345678", "yoann@mail.ci",
+                Role.USER);
+
+        // WHEN
+        UserResponse response = userService.create(localFormatRequest);
+
+        // THEN
+        assertThat(response.phoneNumber()).isEqualTo("+2250712345678");
+    }
+
+    @Test
+    @DisplayName("create: rejects a phone number already in use (and saves nothing)")
+    void create_withDuplicatePhone_shouldThrowDuplicateResource() {
+        // GIVEN
         when(userRepository.existsByPhoneNumber("+2250712345678")).thenReturn(true);
 
-        // assertThatThrownBy : vérifie que l'appel lève bien l'exception attendue
-        assertThatThrownBy(() -> service.create(REQUEST))
+        // WHEN / THEN: assertThatThrownBy checks that the call throws the expected exception
+        assertThatThrownBy(() -> userService.create(buildDefaultCreateRequest()))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("téléphone");
 
-        // never() : on s'assure que save() n'a JAMAIS été appelé
-        verify(userRepository, never()).save(any());
+        // never(): we make sure saveAndFlush() was NEVER called
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
-    @DisplayName("create : refuse un email déjà utilisé (et ne sauvegarde rien)")
-    void create_shouldRejectDuplicateEmail() {
+    @DisplayName("create: rejects an email already in use (and saves nothing)")
+    void create_withDuplicateEmail_shouldThrowDuplicateResource() {
+        // GIVEN
         when(userRepository.existsByPhoneNumber("+2250712345678")).thenReturn(false);
         when(userRepository.existsByEmail("yoann@mail.ci")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(REQUEST))
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.create(buildDefaultCreateRequest()))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("email");
 
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("create: translates a database unique-constraint violation into DuplicateResourceException")
+    void create_whenDatabaseRejectsDuplicate_shouldThrowDuplicateResource() {
+        // GIVEN: two requests created the same phone at the same time (race condition):
+        // both pass the existsBy... checks, but the database unique constraint
+        // rejects the second one when saveAndFlush() runs.
+        stubDefaultPhoneAndEmailAsAvailable();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(userRepository.saveAndFlush(any(UserEntity.class)))
+                .thenThrow(new DataIntegrityViolationException("unique constraint violated"));
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.create(buildDefaultCreateRequest()))
+                .isInstanceOf(DuplicateResourceException.class)
+                .hasMessageContaining("déjà utilisé");
     }
 
     // ==================================================================
-    // LECTURE
+    // READ
     // ==================================================================
 
     @Test
-    @DisplayName("getById : retourne le profil avec l'id du portefeuille")
-    void getById_shouldReturnUser() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
+    @DisplayName("getById: returns the profile with the wallet id and the role")
+    void getById_withExistingUser_shouldReturnUser() {
+        // GIVEN
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)));
 
-        UserResponse response = service.getById(1L);
+        // WHEN
+        UserResponse response = userService.getById(EXISTING_USER_ID);
 
-        assertThat(response.id()).isEqualTo(1L);
+        // THEN
+        assertThat(response.id()).isEqualTo(EXISTING_USER_ID);
         assertThat(response.email()).isEqualTo("yoann@mail.ci");
-        assertThat(response.walletId()).isEqualTo(10L);
+        assertThat(response.role()).isEqualTo("USER");
+        assertThat(response.walletId()).isEqualTo(WALLET_ID);
     }
 
     @Test
-    @DisplayName("getById : lève ResourceNotFoundException si l'id n'existe pas")
-    void getById_shouldThrowWhenUnknown() {
-        // Optional.empty() = "rien trouvé en base"
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("getById: throws ResourceNotFoundException when the id does not exist")
+    void getById_withUnknownUser_shouldThrowResourceNotFound() {
+        // GIVEN: Optional.empty() = "nothing found in the database"
+        when(userRepository.findById(UNKNOWN_USER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getById(99L))
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.getById(UNKNOWN_USER_ID))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
     }
 
+    // ==================================================================
+    // SEARCH (findAll with filters)
+    // The repository receives: role, text term, phone term, pageable.
+    // ==================================================================
+
     @Test
-    @DisplayName("findAll : convertit la page d'entités en page de DTOs")
-    void findAll_shouldMapPage() {
+    @DisplayName("findAll: maps the page of entities to a page of DTOs")
+    void findAll_withoutFilters_shouldMapEntityPageToDtoPage() {
+        // GIVEN
         Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll(pageable))
-                .thenReturn(new PageImpl<>(List.of(user(1L, BigDecimal.ZERO)), pageable, 1));
+        when(userRepository.search(null, "", "%%", pageable)).thenReturn(
+                new PageImpl<>(List.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)), pageable, 1));
 
-        PageResponse<UserResponse> page = service.findAll(pageable);
+        // WHEN
+        PageResponse<UserResponse> page = userService.findAll(null, null, pageable);
 
+        // THEN
         assertThat(page.content()).hasSize(1);
-        assertThat(page.content().get(0).id()).isEqualTo(1L);
+        assertThat(page.content().get(0).id()).isEqualTo(EXISTING_USER_ID);
         assertThat(page.totalElements()).isEqualTo(1);
         assertThat(page.page()).isZero();
     }
 
     @Test
-    @DisplayName("findAll : retourne une page vide quand il n'y a aucun utilisateur")
-    void findAll_shouldReturnEmptyPage() {
+    @DisplayName("findAll: returns an empty page when there is no user")
+    void findAll_withNoUser_shouldReturnEmptyPage() {
+        // GIVEN
         Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+        when(userRepository.search(null, "", "%%", pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        PageResponse<UserResponse> page = service.findAll(pageable);
+        // WHEN
+        PageResponse<UserResponse> page = userService.findAll(null, null, pageable);
 
+        // THEN
         assertThat(page.content()).isEmpty();
         assertThat(page.totalElements()).isZero();
     }
 
+    @Test
+    @DisplayName("findAll: a blank search term becomes an empty text term (no text filter)")
+    void findAll_withBlankSearch_shouldUseEmptySearchTerm() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(userRepository.search(null, "", "%%", pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // WHEN
+        userService.findAll("    ", null, pageable);
+
+        // THEN
+        verify(userRepository).search(null, "", "%%", pageable);
+    }
+
+    @Test
+    @DisplayName("findAll: lowercases the text term, and keeps the phone term as typed")
+    void findAll_withSearchTerm_shouldNormalizeTermForPartialMatch() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(userRepository.search(null, "%kouassi%", "%KoUassi%", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // WHEN: the raw term has surrounding spaces and mixed case
+        userService.findAll("  KoUassi  ", null, pageable);
+
+        // THEN
+        verify(userRepository).search(null, "%kouassi%", "%KoUassi%", pageable);
+    }
+
+    @Test
+    @DisplayName("findAll: removes the spaces inside the phone term (07 12 34 => 071234)")
+    void findAll_withSpacedPhoneSearch_shouldStripSpacesFromPhoneTerm() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(userRepository.search(null, "%07 12 34%", "%071234%", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // WHEN
+        userService.findAll("07 12 34", null, pageable);
+
+        // THEN
+        verify(userRepository).search(null, "%07 12 34%", "%071234%", pageable);
+    }
+
+    @Test
+    @DisplayName("findAll: forwards the role filter to the repository")
+    void findAll_withRoleFilter_shouldForwardRoleToRepository() {
+        // GIVEN
+        Pageable pageable = PageRequest.of(0, 20);
+        when(userRepository.search(Role.ADMIN, "", "%%", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // WHEN
+        userService.findAll(null, Role.ADMIN, pageable);
+
+        // THEN
+        verify(userRepository).search(Role.ADMIN, "", "%%", pageable);
+    }
+
     // ==================================================================
-    // MISE À JOUR
+    // UPDATE
     // ==================================================================
 
     @Test
-    @DisplayName("update : remplace tous les champs (nom nettoyé, email en minuscules)")
-    void update_shouldReplaceFields() {
-        UserRequest request = new UserRequest(" Traoré ", "Awa", "+2250505050505", "Awa@Mail.ci");
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
-        // "AndIdNot" = "pris par un AUTRE utilisateur que celui qu'on modifie"
-        when(userRepository.existsByPhoneNumberAndIdNot("+2250505050505", 1L)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot("awa@mail.ci", 1L)).thenReturn(false);
+    @DisplayName("update: replaces all the fields, including the role (trimmed name, lowercase email)")
+    void update_withValidRequest_shouldReplaceAllFields() {
+        // GIVEN
+        UserUpdateRequest request = buildUpdateRequest(" Traoré ", "Awa", "+2250505050505", "Awa@Mail.ci",
+                Role.ADMIN);
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)));
+        // "AndIdNot" = "taken by ANOTHER user than the one being modified"
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250505050505", EXISTING_USER_ID)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("awa@mail.ci", EXISTING_USER_ID)).thenReturn(false);
 
-        UserResponse response = service.update(1L, request);
+        // WHEN
+        UserResponse response = userService.update(EXISTING_USER_ID, request, CURRENT_ADMIN_ID);
 
+        // THEN
         assertThat(response.lastName()).isEqualTo("Traoré");
         assertThat(response.firstName()).isEqualTo("Awa");
         assertThat(response.phoneNumber()).isEqualTo("+2250505050505");
         assertThat(response.email()).isEqualTo("awa@mail.ci");
+        assertThat(response.role()).isEqualTo("ADMIN");
     }
 
     @Test
-    @DisplayName("update : un utilisateur peut conserver son propre téléphone et son propre email")
-    void update_shouldAllowKeepingOwnPhoneAndEmail() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
-        // Les méthodes "AndIdNot" excluent l'utilisateur lui-même : elles renvoient
-        // false
-        // même si c'est son propre numéro, donc aucune erreur de doublon.
-        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", 1L)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", 1L)).thenReturn(false);
+    @DisplayName("update: a user can keep their own phone number and email")
+    void update_withOwnPhoneAndEmail_shouldNotThrowDuplicate() {
+        // GIVEN: the "AndIdNot" methods exclude the user themselves: they return false
+        // even if it is their own number, so no duplicate error is raised.
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)));
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", EXISTING_USER_ID)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", EXISTING_USER_ID)).thenReturn(false);
 
-        UserResponse response = service.update(1L, REQUEST);
+        // WHEN
+        UserResponse response = userService.update(EXISTING_USER_ID, buildDefaultUpdateRequest(), CURRENT_ADMIN_ID);
 
+        // THEN
         assertThat(response.phoneNumber()).isEqualTo("+2250712345678");
     }
 
     @Test
-    @DisplayName("update : refuse un téléphone appartenant à un autre utilisateur")
-    void update_shouldRejectPhoneUsedByAnotherUser() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
-        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", 1L)).thenReturn(true);
+    @DisplayName("update: rejects a phone number belonging to another user")
+    void update_withPhoneUsedByAnotherUser_shouldThrowDuplicateResource() {
+        // GIVEN
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)));
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", EXISTING_USER_ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.update(1L, REQUEST))
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.update(EXISTING_USER_ID, buildDefaultUpdateRequest(), CURRENT_ADMIN_ID))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("téléphone");
     }
 
     @Test
-    @DisplayName("update : refuse un email appartenant à un autre utilisateur")
-    void update_shouldRejectEmailUsedByAnotherUser() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
-        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", 1L)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", 1L)).thenReturn(true);
+    @DisplayName("update: rejects an email belonging to another user")
+    void update_withEmailUsedByAnotherUser_shouldThrowDuplicateResource() {
+        // GIVEN
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)));
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", EXISTING_USER_ID)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", EXISTING_USER_ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.update(1L, REQUEST))
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.update(EXISTING_USER_ID, buildDefaultUpdateRequest(), CURRENT_ADMIN_ID))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("email");
     }
 
     @Test
-    @DisplayName("update : lève ResourceNotFoundException si l'utilisateur n'existe pas")
-    void update_shouldThrowWhenUnknown() {
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("update: an admin cannot remove their own admin role")
+    void update_whenAdminRemovesOwnAdminRole_shouldThrowBusinessRuleException() {
+        // GIVEN: the admin (id 5) edits their own account and sets the role to USER.
+        // The service checks the duplicates first, then this rule.
+        when(userRepository.findById(CURRENT_ADMIN_ID))
+                .thenReturn(Optional.of(buildUser(CURRENT_ADMIN_ID, BigDecimal.ZERO, Role.ADMIN)));
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", CURRENT_ADMIN_ID)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", CURRENT_ADMIN_ID)).thenReturn(false);
+        UserUpdateRequest demotionRequest = buildUpdateRequest("Kouassi", "Yoann", "+2250712345678",
+                "yoann@mail.ci", Role.USER);
 
-        assertThatThrownBy(() -> service.update(99L, REQUEST))
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.update(CURRENT_ADMIN_ID, demotionRequest, CURRENT_ADMIN_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("rôle administrateur");
+    }
+
+    @Test
+    @DisplayName("update: an admin can edit their own account while keeping the ADMIN role")
+    void update_whenAdminKeepsOwnAdminRole_shouldSucceed() {
+        // GIVEN
+        when(userRepository.findById(CURRENT_ADMIN_ID))
+                .thenReturn(Optional.of(buildUser(CURRENT_ADMIN_ID, BigDecimal.ZERO, Role.ADMIN)));
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", CURRENT_ADMIN_ID)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", CURRENT_ADMIN_ID)).thenReturn(false);
+        UserUpdateRequest keepAdminRequest = buildUpdateRequest("Kouassi", "Yoann", "+2250712345678",
+                "yoann@mail.ci", Role.ADMIN);
+
+        // WHEN
+        UserResponse response = userService.update(CURRENT_ADMIN_ID, keepAdminRequest, CURRENT_ADMIN_ID);
+
+        // THEN
+        assertThat(response.role()).isEqualTo("ADMIN");
+    }
+
+    @Test
+    @DisplayName("update: an admin can change the role of ANOTHER user")
+    void update_whenAdminChangesAnotherUserRole_shouldSucceed() {
+        // GIVEN: user 1 is an admin, edited by the admin 5: allowed
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO, Role.ADMIN)));
+        when(userRepository.existsByPhoneNumberAndIdNot("+2250712345678", EXISTING_USER_ID)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("yoann@mail.ci", EXISTING_USER_ID)).thenReturn(false);
+        UserUpdateRequest demotionRequest = buildUpdateRequest("Kouassi", "Yoann", "+2250712345678",
+                "yoann@mail.ci", Role.USER);
+
+        // WHEN
+        UserResponse response = userService.update(EXISTING_USER_ID, demotionRequest, CURRENT_ADMIN_ID);
+
+        // THEN
+        assertThat(response.role()).isEqualTo("USER");
+    }
+
+    @Test
+    @DisplayName("update: throws ResourceNotFoundException when the user does not exist")
+    void update_withUnknownUser_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(userRepository.findById(UNKNOWN_USER_ID)).thenReturn(Optional.empty());
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.update(UNKNOWN_USER_ID, buildDefaultUpdateRequest(), CURRENT_ADMIN_ID))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     // ==================================================================
-    // SUPPRESSION
+    // DELETE
     // ==================================================================
 
     @Test
-    @DisplayName("delete : supprime l'utilisateur si solde = 0 et aucun historique")
-    void delete_shouldRemoveUserWithEmptyWalletAndNoHistory() {
-        UserEntity user = user(1L, BigDecimal.ZERO);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(transactionRepository.existsByWalletId(10L)).thenReturn(false);
+    @DisplayName("delete: removes the user when the balance is 0 and there is no history")
+    void delete_withEmptyWalletAndNoHistory_shouldDeleteUser() {
+        // GIVEN
+        UserEntity user = buildUser(EXISTING_USER_ID, BigDecimal.ZERO);
+        when(userRepository.findById(EXISTING_USER_ID)).thenReturn(Optional.of(user));
+        when(transactionRepository.existsByWalletId(WALLET_ID)).thenReturn(false);
 
-        service.delete(1L);
+        // WHEN
+        userService.delete(EXISTING_USER_ID, CURRENT_ADMIN_ID);
 
+        // THEN
         verify(userRepository).delete(user);
     }
 
     @Test
-    @DisplayName("delete : refuse si le solde est positif (et n'interroge même pas l'historique)")
-    void delete_shouldRefuseWhenBalanceIsPositive() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, new BigDecimal("500"))));
+    @DisplayName("delete: removes a user that has no wallet (nothing to check)")
+    void delete_withUserWithoutWallet_shouldDeleteUser() {
+        // GIVEN
+        UserEntity userWithoutWallet = buildUserWithoutWallet(EXISTING_USER_ID, Role.USER);
+        when(userRepository.findById(EXISTING_USER_ID)).thenReturn(Optional.of(userWithoutWallet));
 
-        assertThatThrownBy(() -> service.delete(1L))
-                .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("500");
+        // WHEN
+        userService.delete(EXISTING_USER_ID, CURRENT_ADMIN_ID);
 
-        verify(userRepository, never()).delete(any());
-        // Le contrôle du solde passe avant celui de l'historique : le repository
-        // des transactions ne doit donc pas avoir été sollicité.
+        // THEN
+        verify(userRepository).delete(userWithoutWallet);
         verifyNoInteractions(transactionRepository);
     }
 
     @Test
-    @DisplayName("delete : refuse si le portefeuille possède un historique de transactions")
-    void delete_shouldRefuseWhenHistoryExists() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, BigDecimal.ZERO)));
-        when(transactionRepository.existsByWalletId(10L)).thenReturn(true);
+    @DisplayName("delete: refuses when the balance is positive (and does not even query the history)")
+    void delete_withPositiveBalance_shouldThrowBusinessRuleException() {
+        // GIVEN
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, new BigDecimal("500"))));
 
-        assertThatThrownBy(() -> service.delete(1L))
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.delete(EXISTING_USER_ID, CURRENT_ADMIN_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("500");
+
+        verify(userRepository, never()).delete(any());
+        // The balance check comes before the history check: the transaction
+        // repository must not have been used.
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    @DisplayName("delete: refuses when the wallet has a transaction history")
+    void delete_withTransactionHistory_shouldThrowBusinessRuleException() {
+        // GIVEN
+        when(userRepository.findById(EXISTING_USER_ID))
+                .thenReturn(Optional.of(buildUser(EXISTING_USER_ID, BigDecimal.ZERO)));
+        when(transactionRepository.existsByWalletId(WALLET_ID)).thenReturn(true);
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.delete(EXISTING_USER_ID, CURRENT_ADMIN_ID))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("historique");
 
@@ -361,11 +678,24 @@ class UserServiceImplTest {
     }
 
     @Test
-    @DisplayName("delete : lève ResourceNotFoundException si l'utilisateur n'existe pas")
-    void delete_shouldThrowWhenUnknown() {
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("delete: an admin cannot delete their own account (rejected before any database access)")
+    void delete_whenAdminDeletesOwnAccount_shouldThrowBusinessRuleException() {
+        // WHEN / THEN: the service compares the ids first, so no stubbing is needed
+        assertThatThrownBy(() -> userService.delete(CURRENT_ADMIN_ID, CURRENT_ADMIN_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("propre compte");
 
-        assertThatThrownBy(() -> service.delete(99L))
+        verifyNoInteractions(userRepository, transactionRepository);
+    }
+
+    @Test
+    @DisplayName("delete: throws ResourceNotFoundException when the user does not exist")
+    void delete_withUnknownUser_shouldThrowResourceNotFound() {
+        // GIVEN
+        when(userRepository.findById(UNKNOWN_USER_ID)).thenReturn(Optional.empty());
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> userService.delete(UNKNOWN_USER_ID, CURRENT_ADMIN_ID))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verify(userRepository, never()).delete(any());

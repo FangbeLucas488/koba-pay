@@ -28,3 +28,8 @@ export const TRANSACTION_TYPE_TONES: Readonly<Record<TransactionType, BadgeTone>
   DEPOSIT: 'success',
   WITHDRAWAL: 'warning',
 };
+
+export const TRANSFER_LABELS: Readonly<Record<TransactionType, string>> = {
+  DEPOSIT: 'Transfert reçu',
+  WITHDRAWAL: 'Transfert envoyé',
+};
