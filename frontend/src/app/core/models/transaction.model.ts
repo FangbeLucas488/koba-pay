@@ -54,5 +54,4 @@ export interface TransferPayload {
   recipientPhoneNumber: string;
   /** Integer amount in FCFA (XOF has no cents). */
   amount: number;
-  description?: string;
 }

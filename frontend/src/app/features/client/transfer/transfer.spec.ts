@@ -29,17 +29,16 @@ describe('Transfer (send money page)', () => {
     fixture.detectChanges();
   }
 
-  function fillForm(phone: string, amount: string, description = ''): void {
+  function fillForm(phone: string, amount: string): void {
     component['transferForm'].recipientPhoneNumber().value.set(phone);
     component['transferForm'].amount().value.set(amount);
-    component['transferForm'].description().value.set(description);
   }
 
   function submitForm(): void {
     component['onSubmit'](new Event('submit'));
   }
 
-  function errorKinds(field: 'recipientPhoneNumber' | 'amount' | 'description'): string[] {
+  function errorKinds(field: 'recipientPhoneNumber' | 'amount'): string[] {
     return component['transferForm']
       [field]()
       .errors()
@@ -127,18 +126,23 @@ describe('Transfer (send money page)', () => {
     });
   });
 
-  describe('description validation', () => {
-    it('rejects a note longer than 255 characters', () => {
-      openPage();
-      fillForm(VALID_PHONE, '5000', 'a'.repeat(256));
-      expect(errorKinds('description')).toEqual(['maxLength']);
+  it('sends the cleaned phone number and the amount', async () => {
+    openPage();
+    fillForm(VALID_PHONE, '5000');
+
+    submitForm();
+    await vi.waitFor(() => expect(sendTransfer).toHaveBeenCalledTimes(1));
+
+    expect(sendTransfer).toHaveBeenCalledWith({
+      recipientPhoneNumber: '0701020304',
+      amount: 5_000,
     });
   });
 
   describe('submission', () => {
     it('sends the cleaned phone number, the amount and the trimmed note', async () => {
       openPage();
-      fillForm(VALID_PHONE, '5000', '  Loyer  ');
+      fillForm(VALID_PHONE, '5000');
 
       submitForm();
       await vi.waitFor(() => expect(sendTransfer).toHaveBeenCalledTimes(1));
@@ -146,18 +150,7 @@ describe('Transfer (send money page)', () => {
       expect(sendTransfer).toHaveBeenCalledWith({
         recipientPhoneNumber: '0701020304',
         amount: 5_000,
-        description: 'Loyer',
       });
-    });
-
-    it('omits the description when the note is blank', async () => {
-      openPage();
-      fillForm(VALID_PHONE, '5000', '   ');
-
-      submitForm();
-      await vi.waitFor(() => expect(sendTransfer).toHaveBeenCalledTimes(1));
-
-      expect(sendTransfer.mock.calls[0][0].description).toBeUndefined();
     });
 
     it('on success: refreshes the wallet, shows the toast and opens the history', async () => {

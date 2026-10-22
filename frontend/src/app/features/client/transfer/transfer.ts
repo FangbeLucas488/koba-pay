@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, maxLength, submit, validate } from '@angular/forms/signals';
+import { form, FormField, submit, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
@@ -21,12 +21,10 @@ import { StatusMessage } from '@/shared/ui/status-message/status-message';
 interface TransferFormModel {
   recipientPhoneNumber: string;
   amount: string;
-  description: string;
 }
 
 /** Same rule as the backend: optional +225 / 00225 prefix followed by 10 digits. */
 const PHONE_PATTERN = /^(?:\+225|00225)?\d{10}$/;
-const DESCRIPTION_MAX_LENGTH = 255;
 const GENERIC_ERROR = 'Le transfert a échoué. Réessayez.';
 
 /** Removes the separators people type in a phone number ("07 01 02 03 04", "07-01-02-03-04"). */
@@ -60,7 +58,6 @@ export class Transfer {
   private readonly transferModel = signal<TransferFormModel>({
     recipientPhoneNumber: '',
     amount: '',
-    description: '',
   });
 
   protected readonly transferForm = form(this.transferModel, (path) => {
@@ -85,9 +82,6 @@ export class Transfer {
         ? { kind: 'insufficientFunds', message: 'Solde insuffisant pour ce transfert.' }
         : null;
     });
-    maxLength(path.description, DESCRIPTION_MAX_LENGTH, {
-      message: `Le message ne doit pas dépasser ${DESCRIPTION_MAX_LENGTH} caractères.`,
-    });
   });
 
   protected readonly amountValue = computed(() => {
@@ -104,7 +98,6 @@ export class Transfer {
   });
 
   protected readonly quickAmounts = CLIENT_QUICK_AMOUNTS;
-  protected readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;
   protected readonly submissionError = signal<string | null>(null);
   protected readonly isSubmitting = signal(false);
 
@@ -119,13 +112,12 @@ export class Transfer {
       if (!this.walletStore.wallet()) return;
       this.submissionError.set(null);
       this.isSubmitting.set(true);
-      const { recipientPhoneNumber, amount, description } = this.transferModel();
+      const { recipientPhoneNumber, amount } = this.transferModel();
       try {
         const sentTransaction = await firstValueFrom(
           this.transferService.send({
             recipientPhoneNumber: cleanPhoneNumber(recipientPhoneNumber),
             amount: Number(amount),
-            description: description.trim() || undefined,
           }),
         );
         this.walletStore.reload();
