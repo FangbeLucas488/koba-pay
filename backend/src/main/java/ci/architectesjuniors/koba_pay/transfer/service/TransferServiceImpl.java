@@ -58,9 +58,9 @@ public class TransferServiceImpl implements TransferService {
         // concurrent updates...),
         // so a transfer cannot bypass them. Any failure rolls back both legs.
         TransactionResponse debit = transactionService.create(new TransactionCreateRequest(
-                senderWallet.getId(), TransactionType.WITHDRAWAL, request.amount(), request.description()));
+                senderWallet.getId(), TransactionType.WITHDRAWAL, request.amount(), null));
         TransactionResponse credit = transactionService.create(new TransactionCreateRequest(
-                recipientWallet.getId(), TransactionType.DEPOSIT, request.amount(), request.description()));
+                recipientWallet.getId(), TransactionType.DEPOSIT, request.amount(), null));
 
         // Link the two legs to each other so each user can see who is on the other
         // side.
