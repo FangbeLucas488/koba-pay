@@ -1,19 +1,79 @@
 # Koba-Pay
 
-Super-App Mobile Money : API REST de paiement développée avec Spring Boot, PostgreSQL et front Angular.
+Super-App **Mobile Money** : une application de paiement complète avec une **API REST** (Spring Boot + PostgreSQL) et un **front-end Angular** (TailwindCSS).
 
-> **État actuel : Sprint 2 terminé (Semaine 2) : Services métier, API REST sécurisée, Swagger.**
-> Le backend est complet : gestion des utilisateurs, portefeuilles et transactions, authentification JWT avec refresh token, documentation OpenAPI et tests. Le front Angular connecté à l'API arrive au Sprint 3.
+Un utilisateur peut créer un compte, se connecter, **déposer**, **retirer** et **transférer** de l'argent. Un administrateur peut superviser les utilisateurs et les transactions, et **annuler un transfert** fait par erreur.
 
-## Avancement
+> **État actuel : Sprint 3 terminé (Semaine 3) : application complète, front Angular connecté à l'API, démo prête.**
 
-| Sprint | Contenu                                                                                                               | Statut  |
-| ------ | --------------------------------------------------------------------------------------------------------------------- | ------- |
-| S1     | `docker-compose` PostgreSQL, entités JPA, repositories, init Angular + TailwindCSS                                    | Terminé |
-| S2     | Services métier (création, dépôt, retrait), controllers REST, DTOs, `@Valid`, Swagger UI, authentification JWT, tests | Terminé |
-| S3     | Écrans Angular connectés à l'API, gestion visuelle des erreurs, démo                                                  | À venir |
+---
 
-### Périmètre S1
+## Sommaire
+
+1. [Démonstration en images](#démonstration-en-images)
+2. [Ce que fait l'application](#ce-que-fait-lapplication)
+3. [Avancement des sprints](#avancement-des-sprints)
+4. [Prérequis](#prérequis)
+5. [Configuration](#configuration)
+6. [Architecture du backend](#architecture-du-backend)
+7. [Sécurité et authentification](#sécurité-et-authentification)
+8. [Endpoints principaux](#endpoints-principaux)
+9. [Le front-end Angular](#le-front-end-angular)
+10. [Lancement pas à pas](#lancement-pas-à-pas)
+11. [Tests](#tests)
+12. [URLs utiles](#urls-utiles)
+13. [Arrêt](#arrêt)
+
+---
+
+## Démonstration en images
+
+> Place tes captures dans le dossier `docs/screenshots/` du dépôt avec exactement ces noms de fichiers.
+
+### Page de connexion
+
+![Page de connexion](docs/screenshots/kobapay_login.png)
+
+### Page d'inscription
+
+![Page d'inscription](docs/screenshots/kobapay_register.png)
+
+### Accueil du client : portefeuille et opérations
+
+![Accueil client : portefeuille](docs/screenshots/kobapay_wallet.png)
+
+---
+
+## Ce que fait l'application
+
+### Pour un client
+
+- Créer un compte (le portefeuille est créé automatiquement, solde de départ : **0 XOF**).
+- Se connecter par numéro de téléphone ou par email.
+- Voir son **solde** et son **portefeuille**.
+- Faire un **dépôt** et un **retrait**.
+- Faire un **transfert** d'argent vers un autre utilisateur, en saisissant son **numéro de téléphone**.
+- Consulter la page **Mes transactions** : uniquement ses propres transactions.
+- Voir des messages clairs en cas de problème (solde insuffisant, numéro inconnu, session expirée...).
+
+### Pour un administrateur
+
+- Tableau de bord d'administration.
+- Liste et recherche des **utilisateurs**.
+- Liste des **transactions** avec recherche et filtre par type.
+- **Annulation d'un transfert** : si un client s'est trompé de numéro et contacte le service client, l'administrateur identifie l'utilisateur, consulte sa **dernière transaction** et l'annule. L'expéditeur **récupère son argent**.
+
+---
+
+## Avancement des sprints
+
+| Sprint | Contenu                                                                                                                                         | Statut  |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| S1     | `docker-compose` PostgreSQL, entités JPA, repositories, init Angular + TailwindCSS                                                              | Terminé |
+| S2     | Services métier (création, dépôt, retrait), controllers REST, DTOs, `@Valid`, Swagger UI, authentification JWT, tests                           | Terminé |
+| S3     | Écrans Angular connectés à l'API, gestion visuelle des erreurs, transfert d'argent, annulation d'un transfert par l'admin, tests front, démo    | Terminé |
+
+### Périmètre S1 : Fondations et modélisation
 
 - [x] `docker-compose.yml` : PostgreSQL + Adminer
 - [x] Backend Spring Boot initialisé et connecté à PostgreSQL
@@ -22,7 +82,7 @@ Super-App Mobile Money : API REST de paiement développée avec Spring Boot, Pos
 - [x] Création automatique des tables au démarrage (`ddl-auto=update` en dev)
 - [x] Projet Angular + TailwindCSS qui compile
 
-### Périmètre S2
+### Périmètre S2 : Couche métier et API REST
 
 - [x] Services métier, mappers et DTOs (`record`) pour `user`, `wallet` et `transaction`
 - [x] Controllers REST sous `/api/v1`, validation `@Valid`, pagination (`PageResponse`, taille max 100)
@@ -34,11 +94,34 @@ Super-App Mobile Money : API REST de paiement développée avec Spring Boot, Pos
 - [x] Autorisations : un utilisateur n'accède qu'à son propre portefeuille, l'administrateur liste tous les portefeuilles
 - [x] Tests unitaires (services) et tests de la couche web et de la sécurité (controllers)
 
-### Prévu en S3
+### Périmètre S3 : Intégration front-end et soutenance
 
-- Écrans Angular connectés à l'API
-- Interceptor Angular : sur un `401`, appel à `/auth/refresh` puis rejeu de la requête
-- Gestion visuelle des erreurs, démo
+**Écrans et intégration**
+
+- [x] Formulaire d'**inscription** et de **connexion** connectés à l'API
+- [x] **Dashboard** du client : solde et portefeuille
+- [x] Pages **dépôt** et **retrait**
+- [x] Page **transfert** d'argent par numéro de téléphone (`POST /api/v1/transfers`)
+- [x] Page **Mes transactions** (le client ne voit que les siennes)
+- [x] Espace **administrateur** : tableau de bord, utilisateurs, transactions
+- [x] **Annulation d'un transfert** par l'administrateur (backend + frontend)
+
+**Expérience utilisateur et gestion des erreurs**
+
+- [x] Messages d'alerte visuels (**toasts**), par exemple « solde insuffisant »
+- [x] **Loader** pendant les appels à l'API et **skeleton** pendant le chargement des listes
+- [x] Interceptor Angular : sur un `401`, appel à `/auth/refresh` puis rejeu de la requête
+- [x] Sidebar du client harmonisée avec celle de l'administrateur (fond vert foncé)
+
+**Qualité et configuration**
+
+- [x] URL du backend dans un **fichier de configuration JSON** chargé au démarrage : on change d'environnement sans reconstruire l'application
+- [x] Imports par **alias `@/`** (aucun import relatif)
+- [x] **Tests unitaires du front** : dépôt, retrait, opérations, transactions, pages admin, authentification
+- [x] Tests du backend mis à jour (filtres de recherche, `@PreAuthorize` admin / propriétaire)
+- [x] Démo complète de l'application
+
+---
 
 ## Prérequis
 
@@ -49,7 +132,11 @@ Super-App Mobile Money : API REST de paiement développée avec Spring Boot, Pos
 
 > Maven doit tourner avec le JDK 21 : vérifie `mvnw -v` (ligne `Java version`) et la variable `JAVA_HOME`.
 
+---
+
 ## Configuration
+
+### Backend
 
 Crée un fichier `.env` à la racine du projet (lu par `docker compose`) :
 
@@ -65,7 +152,7 @@ ADMINER_PORT=8081
 # Génération : openssl rand -base64 64   (à coller sur UNE seule ligne)
 JWT_SECRET=colle_ici_le_resultat_de_la_commande
 
-CORS_ALLOWED_ORIGINS=url_du_front
+CORS_ALLOWED_ORIGINS=http://localhost:4200
 ```
 
 Règles de format : une ligne `CLE=valeur`, sans guillemets, sans espaces autour du `=`, sans `export`.
@@ -73,6 +160,20 @@ Règles de format : une ligne `CLE=valeur`, sans guillemets, sans espaces autour
 L'API lit aussi un `.env` situé dans **son dossier de lancement** (`optional:file:.env`). Si tu démarres l'API depuis `backend/`, place-y une copie du même fichier.
 
 > Le fichier `.env` ne doit **jamais** être versionné (ajoute-le au `.gitignore`). Change les mots de passe et le secret hors développement local.
+
+### Front-end
+
+L'URL de l'API n'est pas écrite dans le code : elle est lue dans un **fichier JSON de configuration** chargé au démarrage de l'application. Pour pointer vers un autre backend (test, production), il suffit de modifier ce fichier, **sans reconstruire** le front.
+
+Exemple de contenu :
+
+```json
+{
+  "apiUrl": "http://localhost:8082/api/v1"
+}
+```
+
+> Adapte le nom et l'emplacement du fichier à ton projet (par exemple `public/config.json`).
 
 ### Profils Spring
 
@@ -93,7 +194,9 @@ Le profil se choisit avec `SPRING_PROFILES_ACTIVE`.
 | `app.refresh-token.expiration`           | `30d`           | Durée de vie du `refreshToken`                                |
 | `spring.data.web.pageable.max-page-size` | `100`           | Plafond de pagination                                         |
 
-## Architecture
+---
+
+## Architecture du backend
 
 - Un package par domaine (`auth`, `user`, `wallet`, `transaction`) et un package `common` pour le code partagé.
 - Chaque domaine : `controller` (`@RestController`, routes `/api/v1`), `service` (`@Service`, `@Transactional`), `repository` (`JpaRepository`), `dto` (`record`), `mapper`.
@@ -139,8 +242,8 @@ backend/src/main/java/ci/architectesjuniors/koba_pay/
 └── transaction/
     ├── entity/         (TransactionEntity, TransactionType)
     ├── repository/     (TransactionRepository)
-    ├── dto/            (TransactionResponse)
-    └── ...             (mapper, service)
+    ├── dto/            (TransactionResponse, TransferRequest, ...)
+    └── ...             (mapper, service, controller : transferts et annulation)
 ```
 
 ### Rôle des couches
@@ -163,8 +266,10 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
 | `users`          | `id`, `last_name`, `first_name`, `phone_number` (unique), `email` (unique), `password_hash` (BCrypt), `role` (`USER` / `ADMIN`), `created_at`                                        | 1 user ↔ 1 wallet         |
 | `wallets`        | `id`, `balance` (XOF, sans décimales), `currency` (`XOF`), `user_id` (unique), `created_at`                                                                                          | 1 wallet → N transactions |
-| `transactions`   | `id`, `reference` (UUID unique), `wallet_id`, `type` (`DEPOSIT` / `WITHDRAWAL`), `status` (`SUCCESS` / `PENDING` / `FAILED`), `amount`, `balance_after`, `description`, `created_at` | N transactions → 1 wallet |
+| `transactions`   | `id`, `reference` (UUID unique), `wallet_id`, `type`, `status` (`SUCCESS` / `PENDING` / `FAILED`), `amount`, `balance_after`, `description`, `created_at`                             | N transactions → 1 wallet |
 | `refresh_tokens` | `id`, `token_hash` (SHA-256, unique), `user_id`, `family_id` (session), `expires_at`, `revoked`, `created_at`                                                                        | N tokens → 1 user         |
+
+---
 
 ## Sécurité et authentification
 
@@ -179,7 +284,7 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 
 1. `POST /api/v1/auth/register` ou `/login` : le client reçoit un `accessToken` et un `refreshToken`.
 2. Il utilise l'`accessToken` jusqu'à ce que l'API réponde `401`.
-3. Il appelle `POST /api/v1/auth/refresh` avec son `refreshToken` : il reçoit **un nouvel `accessToken` et un nouveau `refreshToken`**. L'ancien `refreshToken` devient inutilisable (rotation) : le client doit stocker le nouveau.
+3. Il appelle `POST /api/v1/auth/refresh` avec son `refreshToken` : il reçoit **un nouvel `accessToken` et un nouveau `refreshToken`**. L'ancien devient inutilisable (rotation) : le client doit stocker le nouveau. Côté Angular, c'est l'**interceptor** qui le fait automatiquement.
 4. `POST /api/v1/auth/logout` révoque la session.
 5. Si le `refreshToken` est invalide, expiré ou déjà utilisé : `401`, l'utilisateur doit se reconnecter.
 
@@ -192,6 +297,7 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 - Message d'erreur de connexion volontairement générique et temps de réponse équivalent si le compte n'existe pas (pas d'énumération des comptes).
 - Le rôle n'est jamais fourni par le client : toute inscription crée un `USER`.
 - API stateless : pas de session serveur, CSRF désactivé (jeton Bearer, pas de cookie).
+- Côté front, le jeton est conservé dans le `localStorage` (choix assumé pour un projet de cette taille).
 
 ### Règles d'accès
 
@@ -202,7 +308,11 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 | `GET /wallets` (liste de tous les portefeuilles)                               | `ADMIN`                           |
 | `GET /wallets/{id}`, `/balance`, `/transactions`, `POST /deposit`, `/withdraw` | Propriétaire du portefeuille      |
 | `GET /wallets/by-user/{userId}`                                                | `ADMIN` ou l'utilisateur concerné |
+| `POST /transfers`                                                              | Utilisateur authentifié           |
+| Annulation d'un transfert                                                      | `ADMIN`                           |
 | Tout le reste                                                                  | Utilisateur authentifié           |
+
+---
 
 ## Endpoints principaux
 
@@ -221,8 +331,28 @@ Préfixe commun : `/api/v1`. Le détail complet (schémas, codes de réponse, es
 | GET     | `/wallets/{id}/transactions` | Historique paginé, du plus récent au plus ancien         | 200, 403, 404                |
 | POST    | `/wallets/{id}/deposit`      | Dépôt (crédit)                                           | 201, 400, 403, 404, 409      |
 | POST    | `/wallets/{id}/withdraw`     | Retrait (débit)                                          | 201, 400, 403, 404, 409, 422 |
+| POST    | `/transfers`                 | Transfert vers un autre utilisateur (par téléphone)      | 201, 400, 404, 422           |
 
-Les routes des utilisateurs et des transactions sont documentées dans Swagger UI.
+Les routes des utilisateurs, des transactions et de l'annulation d'un transfert par l'administrateur sont documentées dans Swagger UI.
+
+### Exemple : faire un transfert
+
+Corps de la requête `POST /api/v1/transfers` :
+
+```json
+{
+  "recipientPhoneNumber": "0707070707",
+  "amount": 5000,
+  "description": "Remboursement"
+}
+```
+
+### Comment fonctionne l'annulation d'un transfert ?
+
+1. Un client se trompe de numéro et appelle le service client.
+2. L'administrateur **identifie l'utilisateur** dans l'espace admin.
+3. Il consulte sa **dernière transaction**. Seule la dernière transaction de l'expéditeur peut être annulée.
+4. Il **annule** le transfert : l'argent est rendu à l'expéditeur et l'opération est tracée dans l'historique.
 
 ### Format des erreurs
 
@@ -247,7 +377,40 @@ Toutes les erreurs renvoient le même JSON (`ApiError`) :
 | 422  | Solde insuffisant                                               |
 | 429  | Trop de tentatives de connexion (voir `Retry-After`)            |
 
-## Lancement
+Côté front, chaque code est traduit en **message clair** affiché dans un toast (par exemple : « Solde insuffisant »).
+
+---
+
+## Le front-end Angular
+
+Application **Angular** avec **TailwindCSS**, construite selon les bonnes pratiques Angular récentes (composants autonomes, services, guards, interceptors).
+
+### Écrans
+
+| Espace | Écran                      | Rôle                                                       |
+| ------ | -------------------------- | ---------------------------------------------------------- |
+| Public | Connexion                  | Se connecter par téléphone ou email                        |
+| Public | Inscription                | Créer un compte                                            |
+| Client | Mon portefeuille (accueil) | Voir le solde et les infos du portefeuille                 |
+| Client | Opérations                 | Dépôt et retrait                                           |
+| Client | Transfert                  | Envoyer de l'argent à un autre utilisateur                 |
+| Client | Mes transactions           | Historique personnel                                       |
+| Admin  | Tableau de bord            | Vue d'ensemble                                             |
+| Admin  | Utilisateurs               | Lister et rechercher les utilisateurs                      |
+| Admin  | Transactions               | Lister, filtrer et **annuler un transfert**                |
+
+### Principes du code
+
+- **Alias `@/`** pour tous les imports (exemple : `@/core/...`). Aucun import relatif.
+- Variables, méthodes et commentaires **en anglais**, avec des noms explicites.
+- **Guards** : les pages client et admin sont protégées selon la connexion et le rôle.
+- **Interceptor HTTP** : ajoute le jeton à chaque requête et gère le `401` (refresh automatique, puis rejeu de la requête).
+- **Composants génériques** : toasts (messages), loader, skeleton.
+- Design system **Tailwind** : la sidebar du client et celle de l'administrateur partagent le même style (fond vert foncé).
+
+---
+
+## Lancement pas à pas
 
 1. Démarrer PostgreSQL et Adminer :
 
@@ -279,7 +442,15 @@ Toutes les erreurs renvoient le même JSON (`ApiError`) :
    ng serve
    ```
 
+6. Ouvrir http://localhost:4200, créer un compte, puis tester dépôt, retrait et transfert.
+
+> **Tester l'administration** : un compte créé via l'inscription est toujours `USER`. Pour obtenir un compte `ADMIN` en local, passe le champ `role` à `ADMIN` directement dans la table `users` via Adminer.
+
+---
+
 ## Tests
+
+### Backend
 
 Depuis `backend/`, avec le JDK 21 actif :
 
@@ -293,9 +464,27 @@ Les rapports détaillés sont dans `target/surefire-reports/`.
 
 | Type                                               | Exemples                                                              | Ce qui est vérifié                                            |
 | -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Unitaires (Mockito, sans Spring)                   | `AuthServiceImplTest`, `RefreshTokenServiceTest`, `WalletServiceImpl` | Logique métier, dépendances simulées                          |
-| Couche web (`@WebMvcTest`)                         | `AuthControllerTest`, `WalletController`                              | Validation, codes HTTP, format JSON                           |
+| Unitaires (Mockito, sans Spring)                   | `AuthServiceImplTest`, `RefreshTokenServiceTest`, `WalletServiceImplTest` | Logique métier, dépendances simulées                      |
+| Couche web (`@WebMvcTest`)                         | `AuthControllerTest`, `WalletControllerTest`                          | Validation, codes HTTP, format JSON                           |
 | Sécurité (`@WebMvcTest` + vraie chaîne de filtres) | `WalletControllerSecurityTest`                                        | 401 sans jeton, 403 sur le portefeuille d'autrui, accès admin |
+
+### Frontend
+
+Depuis le dossier du front :
+
+```bash
+ng test
+```
+
+Chaque fichier `.spec.ts` se trouve **à côté du composant** qu'il teste (même dossier que le `.ts` et le `.html`).
+
+| Zone testée        | Pages / services concernés                                  |
+| ------------------ | ----------------------------------------------------------- |
+| Client             | Mon portefeuille, opérations (dépôt, retrait), Mes transactions |
+| Administration     | Utilisateurs, transactions, tableau de bord                 |
+| Authentification   | Formulaires de connexion et d'inscription                   |
+
+---
 
 ## URLs
 
@@ -310,14 +499,21 @@ Les rapports détaillés sont dans `target/surefire-reports/`.
 
 Connexion Adminer : système `PostgreSQL`, serveur `postgres`, utilisateur et mot de passe du `.env`, base `db_koba_pay`.
 
-## Critère de fin de S2
+---
+
+## Critères de fin de S3 (démo)
 
 - `docker compose up -d` : PostgreSQL `healthy`.
-- `mvn spring-boot:run` : l'API démarre sans erreur sur le port 8082.
-- Swagger UI affiche et permet de tester tous les endpoints.
-- Inscription, connexion, refresh et déconnexion fonctionnent.
-- Un utilisateur ne peut pas lire ni créditer le portefeuille d'un autre (`403`).
-- `mvnw clean test` : tous les tests passent.
+- L'API démarre sans erreur sur le port 8082 et Swagger UI affiche tous les endpoints.
+- `ng serve` : le front démarre sur le port 4200.
+- Inscription, connexion et déconnexion fonctionnent depuis le front.
+- Le dashboard affiche le solde ; dépôt, retrait et transfert mettent le solde à jour.
+- Un retrait ou un transfert supérieur au solde affiche une alerte « solde insuffisant ».
+- Un client ne voit que ses propres transactions.
+- Un administrateur peut annuler le dernier transfert d'un utilisateur, qui récupère son argent.
+- Les tests backend et frontend passent.
+
+---
 
 ## Arrêt
 
