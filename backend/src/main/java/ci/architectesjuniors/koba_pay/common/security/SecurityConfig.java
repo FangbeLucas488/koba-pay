@@ -34,12 +34,17 @@ public class SecurityConfig {
                                 .csrf(AbstractHttpConfigurer::disable) // API stateless, jeton Bearer (pas de cookie)
                                 .cors(Customizer.withDefaults()) // réutilise le CorsConfig MVC
                                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                        .authorizeHttpRequests(a -> a
-                                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
-                                        "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
-                                .requestMatchers("/error").permitAll()
-                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                                .anyRequest().authenticated())
+                                .authorizeHttpRequests(a -> a
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register",
+                                                                "/api/v1/auth/login",
+                                                                "/api/v1/auth/refresh", "/api/v1/auth/logout")
+                                                .permitAll()
+                                                .requestMatchers("/error").permitAll()
+                                                .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**",
+                                                                "/swagger-ui.html")
+                                                .permitAll()
+                                                .anyRequest().authenticated())
                                 .exceptionHandling(e -> e.authenticationEntryPoint(errors).accessDeniedHandler(errors))
                                 .addFilterBefore(new JwtAuthenticationFilter(jwtService),
                                                 UsernamePasswordAuthenticationFilter.class);

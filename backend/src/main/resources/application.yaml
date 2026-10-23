@@ -42,6 +42,26 @@ springdoc:
     tags-sorter: alpha
   default-produces-media-type: application/json
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info # seuls endpoints exposés par défaut
+  endpoint:
+    health:
+      show-details: never # pas de détails publics
+      probes:
+        enabled: true # /actuator/health/liveness et /readiness
+  info:
+    env:
+      enabled: true # expose les clés "info.*" ci-dessous
+
+info:
+  app:
+    name: Koba-Pay
+    description: API Mobile Money
+    version: 1.0.0
+
 koba-pay:
   api:
     version: 0.2.0
