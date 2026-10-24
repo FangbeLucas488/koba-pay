@@ -12,13 +12,15 @@ import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
+import org.springframework.context.annotation.Profile;
 
+@Profile("dev")
 @Configuration
 public class OpenApiConfig {
 
         @Bean
-        public OpenAPI kobaPayOpenApi(@Value("${koba-pay.api.version:0.2.0}") String version,
-                                      @Value("${koba-pay.api.server-url:http://localhost:8080}") String serverUrl) {
+        public OpenAPI kobaPayOpenApi(@Value("${koba-pay.api.version}") String version,
+                                      @Value("${koba-pay.api.server-url}") String serverUrl) {
                 return new OpenAPI()
                         .info(new Info()
                                 .title("Koba-Pay API")

@@ -3,11 +3,12 @@ server:
 
 spring:
   datasource:
-    username: ${POSTGRES_USER:kobapay_admin} # valeurs par défaut : local uniquement
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:db_koba_pay}
+    username: ${POSTGRES_USER:kobapay_admin}
     password: ${POSTGRES_PASSWORD:admin}
   jpa:
     hibernate:
-      ddl-auto: update # crée/met à jour les tables (dont refresh_tokens) automatiquement
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -15,9 +16,14 @@ spring:
 
 app:
   jwt:
-    # Clé de DÉVELOPPEMENT uniquement : ne jamais l'utiliser en production
     secret: ${JWT_SECRET:Y2xlX3NlY3JldGVfcG91cl9sZWRldmVsb3BwZW1lbnRfa29iYV9wYXlfMjAyNg==}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 
 koba-pay:
   api:
     server-url: http://localhost:8082
+
+logging:
+  level:
+    org.springframework.security: DEBUG

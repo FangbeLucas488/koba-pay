@@ -28,8 +28,6 @@ Un utilisateur peut créer un compte, se connecter, **déposer**, **retirer** et
 
 ## Démonstration en images
 
-> Place tes captures dans le dossier `docs/screenshots/` du dépôt avec exactement ces noms de fichiers.
-
 ### Page de connexion
 
 ![Page de connexion](docs/screenshots/kobapay_login.png)
@@ -79,7 +77,7 @@ Un utilisateur peut créer un compte, se connecter, **déposer**, **retirer** et
 - [x] Backend Spring Boot initialisé et connecté à PostgreSQL
 - [x] Entités : `UserEntity`, `WalletEntity`, `TransactionEntity`, `TransactionType`
 - [x] Repositories : `UserRepository`, `WalletRepository`, `TransactionRepository`
-- [x] Création automatique des tables au démarrage (`ddl-auto=update` en dev)
+- [x] Création automatique des tables au démarrage (`ddl-auto=update` en profil `dev`, `validate` en `prod`)
 - [x] Projet Angular + TailwindCSS qui compile
 
 ### Périmètre S2 : Couche métier et API REST
@@ -138,28 +136,39 @@ Un utilisateur peut créer un compte, se connecter, **déposer**, **retirer** et
 
 ### Backend
 
-Crée un fichier `.env` à la racine du projet (lu par `docker compose`) :
+Copie `.env.example` en `.env` **à la racine du projet**. Ce fichier est lu par `docker compose` **et** par l'API (imports `optional:file:.env` et `optional:file:../.env`), que tu la lances depuis la racine ou depuis `backend/`.
 
 ```dotenv
-POSTGRES_USER=ton_username
-POSTGRES_PASSWORD=un_mot_de_passe
+# Profil Spring : OBLIGATOIRE ("dev" ou "prod")
+spring.profiles.active=dev
+
+# --- Base de données (docker-compose + profil dev) ---
 POSTGRES_DB=db_koba_pay
 POSTGRES_PORT=5433
-
+POSTGRES_USER=ton_username
+POSTGRES_PASSWORD=un_mot_de_passe
 ADMINER_PORT=8081
 
-# Secret de signature des JWT : Base64, 32 octets décodés minimum
-# Génération : openssl rand -base64 64   (à coller sur UNE seule ligne)
-JWT_SECRET=colle_ici_le_resultat_de_la_commande
+# --- JWT (Base64, 32 octets décodés minimum) ---
+# Génération : openssl rand -base64 48   (à coller sur UNE seule ligne)
+# En dev, laisse la ligne commentée pour utiliser la clé de développement
+# JWT_SECRET=
 
+# --- CORS ---
 CORS_ALLOWED_ORIGINS=http://localhost:4200
+
+# --- Requis uniquement avec spring.profiles.active=prod ---
+# DB_URL=jdbc:postgresql://localhost:5433/db_koba_pay
 ```
 
-Règles de format : une ligne `CLE=valeur`, sans guillemets, sans espaces autour du `=`, sans `export`.
+Règles de format :
 
-L'API lit aussi un `.env` situé dans **son dossier de lancement** (`optional:file:.env`). Si tu démarres l'API depuis `backend/`, place-y une copie du même fichier.
+- Une ligne `CLE=valeur`, sans guillemets, sans espaces autour du `=`, sans `export`.
+- Le profil s'écrit avec la clé Spring `spring.profiles.active`, **pas** `SPRING_PROFILES_ACTIVE` (cette dernière n'est prise en compte que comme vraie variable d'environnement du système).
+- **Pas de valeur vide** : `JWT_SECRET=` définit la propriété à vide et écrase la valeur par défaut du profil `dev`, ce qui fait échouer le démarrage. Remplis la ligne ou commente-la.
+- Une variable définie ailleurs (configuration IntelliJ, `-Dspring.profiles.active`, variable système) est prioritaire sur le `.env`.
 
-> Le fichier `.env` ne doit **jamais** être versionné (ajoute-le au `.gitignore`). Change les mots de passe et le secret hors développement local.
+> Le fichier `.env` ne doit **jamais** être versionné (ajoute-le au `.gitignore`). Seul `.env.example` est commité.
 
 ### Front-end
 
@@ -177,12 +186,39 @@ Exemple de contenu :
 
 ### Profils Spring
 
-| Profil             | Usage               | Particularités                                                                                               |
-| ------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `dev` (défaut)     | Développement local | Port 8082, `ddl-auto: update`, SQL affiché, identifiants BDD et secret JWT par défaut (**local uniquement**) |
-| autre (production) | Déploiement         | `JWT_SECRET`, `POSTGRES_USER` et `POSTGRES_PASSWORD` **obligatoires**, aucune valeur par défaut              |
+Le profil est **obligatoire** : il n'y a plus de valeur par défaut. Sans profil, l'API refuse de démarrer, ce qui évite de tourner en prod avec la configuration de dev.
 
-Le profil se choisit avec `SPRING_PROFILES_ACTIVE`.
+| Fichier                  | Rôle                                                                 |
+| ------------------------ | -------------------------------------------------------------------- |
+| `application.yaml`       | Socle commun, **aucune valeur par défaut sensible**                  |
+| `application-dev.yaml`   | Confort local : valeurs par défaut, SQL affiché, Swagger, logs       |
+| `application-prod.yaml`  | Strict : tout vient des variables d'environnement                    |
+
+| Profil | Usage               | Particularités                                                                                                                                                                      |
+| ------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`  | Développement local | Port 8082, `ddl-auto: update`, SQL affiché, Swagger UI actif, identifiants BDD, secret JWT et CORS par défaut (**local uniquement**), logs de sécurité en `DEBUG`                   |
+| `prod` | Déploiement         | Port `${PORT:8080}`, `ddl-auto: validate`, aucun SQL affiché, Swagger/OpenAPI **désactivés**, `OpenApiConfig` non chargé, aucune valeur par défaut (variables obligatoires ci-dessous) |
+
+**Variables obligatoires en `prod`** : `DB_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`.
+
+#### Passer de dev à prod
+
+- **En local** : change uniquement la ligne `spring.profiles.active=dev` en `prod` dans le `.env`, et renseigne les variables obligatoires ci-dessus. Au démarrage, vérifie la ligne de log `The following 1 profile is active: "prod"`.
+- **Sur un serveur** : pas de fichier `.env`. Définis de vraies variables d'environnement (Docker, systemd, plateforme d'hébergement), dont `SPRING_PROFILES_ACTIVE=prod`.
+- **Secret JWT de prod** : génère-en un nouveau (`openssl rand -base64 48`). La clé de `application-dev.yaml` est versionnée donc publique : ne la réutilise jamais en production.
+
+#### Éléments réservés au développement
+
+Tout ce qui ne doit pas exister en production est annoté `@Profile("dev")` (par exemple `OpenApiConfig`), et les routes Swagger ne sont ouvertes dans `SecurityConfig` qu'en profil `dev`. Les endpoints ou composants de debug futurs suivent la même règle.
+
+#### Schéma de base de données (`ddl-auto`)
+
+| Valeur     | Usage                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `update`   | **Dev uniquement.** Crée et complète les tables, mais ne gère pas les renommages ni suppressions |
+| `validate` | **Prod.** Vérifie que le schéma correspond aux entités sans rien modifier                      |
+
+> En `prod`, `validate` échoue si une table attendue manque (par exemple `refresh_tokens`). Pour tester la prod en local, lance d'abord une fois en `dev` pour créer le schéma. Pour un vrai déploiement, prévois des migrations versionnées (Flyway).
 
 ### Propriétés principales (`application.yaml`)
 
@@ -218,7 +254,7 @@ backend/src/main/java/ci/architectesjuniors/koba_pay/
 │   ├── entity/         (RefreshToken)
 │   └── dto/            (RegisterRequest, LoginRequest, RefreshRequest, AuthResponse)
 ├── common/
-│   ├── config/         (CorsConfig, OpenApiConfig)
+│   ├── config/         (CorsConfig, OpenApiConfig : profil dev uniquement)
 │   ├── dto/            (PageResponse)
 │   ├── exception/      (ApiError, DuplicateResourceException, InvalidCredentialsException,
 │   │                    InvalidRefreshTokenException, TooManyAttemptsException, handler global...)
@@ -304,7 +340,7 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 | Endpoint                                                                       | Accès                             |
 | ------------------------------------------------------------------------------ | --------------------------------- |
 | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`          | Public                            |
-| Swagger (`/swagger-ui.html`, `/v3/api-docs/**`)                                | Public                            |
+| Swagger (`/swagger-ui.html`, `/v3/api-docs/**`)                                | Public en `dev` uniquement (désactivé en `prod`) |
 | `GET /wallets` (liste de tous les portefeuilles)                               | `ADMIN`                           |
 | `GET /wallets/{id}`, `/balance`, `/transactions`, `POST /deposit`, `/withdraw` | Propriétaire du portefeuille      |
 | `GET /wallets/by-user/{userId}`                                                | `ADMIN` ou l'utilisateur concerné |
@@ -424,16 +460,18 @@ Application **Angular** avec **TailwindCSS**, construite selon les bonnes pratiq
    docker compose ps
    ```
 
-2. Démarrer l'API (depuis `backend/`, avec le JDK 21 actif) :
+2. Vérifier que `spring.profiles.active=dev` est bien défini dans le `.env`, puis démarrer l'API (depuis `backend/`, avec le JDK 21 actif) :
 
    ```bash
    ./mvnw spring-boot:run          # Linux / macOS
    .\mvnw.cmd spring-boot:run      # Windows (PowerShell)
    ```
 
+   Dans le log, contrôle la ligne `The following 1 profile is active: "dev"` et le port 8082.
+
 3. Vérifier les tables : ouvrir Adminer et contrôler la présence de `users`, `wallets`, `transactions` et `refresh_tokens`.
 
-4. Ouvrir Swagger UI : http://localhost:8082/swagger-ui.html. Pour tester les routes protégées : appeler `/auth/login`, copier l'`accessToken`, puis cliquer sur **Authorize**.
+4. Ouvrir Swagger UI (profil `dev` uniquement) : http://localhost:8082/swagger-ui.html. Pour tester les routes protégées : appeler `/auth/login`, copier l'`accessToken`, puis cliquer sur **Authorize**.
 
 5. Démarrer le front Angular (dossier du front) :
 
@@ -497,6 +535,8 @@ Chaque fichier `.spec.ts` se trouve **à côté du composant** qu'il teste (mêm
 | PostgreSQL    | `localhost:5433`                      |
 | Front Angular | http://localhost:4200                 |
 
+> Swagger UI et OpenAPI JSON ne sont disponibles qu'en profil `dev`. En `prod`, le port est `${PORT:8080}`.
+
 Connexion Adminer : système `PostgreSQL`, serveur `postgres`, utilisateur et mot de passe du `.env`, base `db_koba_pay`.
 
 ---
@@ -504,7 +544,7 @@ Connexion Adminer : système `PostgreSQL`, serveur `postgres`, utilisateur et mo
 ## Critères de fin de S3 (démo)
 
 - `docker compose up -d` : PostgreSQL `healthy`.
-- L'API démarre sans erreur sur le port 8082 et Swagger UI affiche tous les endpoints.
+- L'API démarre sans erreur en profil `dev` sur le port 8082 et Swagger UI affiche tous les endpoints.
 - `ng serve` : le front démarre sur le port 4200.
 - Inscription, connexion et déconnexion fonctionnent depuis le front.
 - Le dashboard affiche le solde ; dépôt, retrait et transfert mettent le solde à jour.

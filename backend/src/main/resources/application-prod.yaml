@@ -1,0 +1,23 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework      # si derrière un reverse proxy
+
+spring:
+  datasource:
+    url: ${DB_URL}                         # ex: jdbc:postgresql://host:5432/db
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
