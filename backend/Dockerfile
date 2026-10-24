@@ -23,7 +23,7 @@ USER spring:spring
 
 COPY --from=build /workspace/app.jar app.jar
 
-EXPOSE 8082
+EXPOSE 8080
 
 # Container-aware JVM memory settings
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError"
