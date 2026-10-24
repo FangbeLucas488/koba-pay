@@ -65,15 +65,15 @@ Un utilisateur peut créer un compte, se connecter, **déposer**, **retirer** et
 
 ## Avancement des sprints
 
-| Sprint | Contenu                                                                                                                                         | Statut  |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| S1     | `docker-compose` PostgreSQL, entités JPA, repositories, init Angular + TailwindCSS                                                              | Terminé |
-| S2     | Services métier (création, dépôt, retrait), controllers REST, DTOs, `@Valid`, Swagger UI, authentification JWT, tests                           | Terminé |
-| S3     | Écrans Angular connectés à l'API, gestion visuelle des erreurs, transfert d'argent, annulation d'un transfert par l'admin, tests front, démo    | Terminé |
+| Sprint | Contenu                                                                                                                                      | Statut  |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| S1     | `docker-compose` PostgreSQL, entités JPA, repositories, init Angular + TailwindCSS                                                           | Terminé |
+| S2     | Services métier (création, dépôt, retrait), controllers REST, DTOs, `@Valid`, Swagger UI, authentification JWT, tests                        | Terminé |
+| S3     | Écrans Angular connectés à l'API, gestion visuelle des erreurs, transfert d'argent, annulation d'un transfert par l'admin, tests front, démo | Terminé |
 
 ### Périmètre S1 : Fondations et modélisation
 
-- [x] `docker-compose.yml` : PostgreSQL + Adminer
+- [x] `docker-compose` : PostgreSQL + Adminer
 - [x] Backend Spring Boot initialisé et connecté à PostgreSQL
 - [x] Entités : `UserEntity`, `WalletEntity`, `TransactionEntity`, `TransactionType`
 - [x] Repositories : `UserRepository`, `WalletRepository`, `TransactionRepository`
@@ -134,41 +134,70 @@ Un utilisateur peut créer un compte, se connecter, **déposer**, **retirer** et
 
 ## Configuration
 
+### Organisation du dépôt
+
+```
+Koba-pay/
+├── .env                 (secrets locaux, jamais versionné)
+├── .env.example         (modèle versionné)
+├── backend/             (API Spring Boot + Dockerfile)
+├── postman/             (Test postman)
+├── frontend/            (Angular + Dockerfile)
+└── docs/
+    └── screenshots/     (Captures d'ecrans)
+    └── swagger    (Documentation swagger en json)
+└── docker/
+    └── compose.yaml     (PostgreSQL, Adminer, backend, frontend)
+
+```
+
+Le fichier compose est dans `docker/` alors que le `.env` est à la racine. Il faut donc **toujours** passer les deux options à Docker Compose :
+
+```bash
+docker compose --env-file .env -f docker/compose.yaml <commande>
+```
+
+Sans `--env-file .env`, Compose cherche le `.env` dans `docker/`, ne trouve pas ton fichier et retombe sur les valeurs par défaut (profil `dev`, par exemple).
+
 ### Backend
 
-Copie `.env.example` en `.env` **à la racine du projet**. Ce fichier est lu par `docker compose` **et** par l'API (imports `optional:file:.env` et `optional:file:../.env`), que tu la lances depuis la racine ou depuis `backend/`.
+Copie `.env.example` en `.env` **à la racine du projet**. Ce fichier est lu par `docker compose` (grâce à `--env-file .env`) **et** par l'API en lancement local (imports `optional:file:.env` et `optional:file:../.env`), que tu la lances depuis la racine ou depuis `backend/`.
 
 ```dotenv
-# Profil Spring : OBLIGATOIRE ("dev" ou "prod")
+# --- Profil Spring : OBLIGATOIRE ("dev" ou "prod") ---
+# Les deux lignes doivent avoir la MÊME valeur.
+# Lu par Spring en lancement local (IDE / mvn)
 spring.profiles.active=dev
-# Lu par Docker Compose (conteneur)
+# Lu par Docker Compose (conteneurs)
 SPRING_PROFILES_ACTIVE=dev
 
 # --- Base de données (docker-compose + profil dev) ---
 POSTGRES_DB=db_koba_pay
-POSTGRES_PORT=5433
+POSTGRES_PORT=5432
 POSTGRES_USER=ton_username
 POSTGRES_PASSWORD=un_mot_de_passe
 ADMINER_PORT=8081
 
 # --- JWT (Base64, 32 octets décodés minimum) ---
 # Génération : openssl rand -base64 48   (à coller sur UNE seule ligne)
-# En dev, laisse la ligne commentée pour utiliser la clé de développement
+# En lancement local dev, tu peux laisser la ligne commentée (clé de développement).
+# Avec Docker Compose, JWT_SECRET est OBLIGATOIRE, même en dev.
 # JWT_SECRET=
 
 # --- CORS ---
 CORS_ALLOWED_ORIGINS=http://localhost:4200
 
-# --- Requis uniquement avec spring.profiles.active=prod ---
-# DB_URL=jdbc:postgresql://localhost:5433/db_koba_pay
+# --- Requis uniquement avec le profil prod en lancement local ---
+# (avec Docker Compose, l'URL de la base est fournie par le compose)
+# DB_URL=jdbc:postgresql://localhost:5432/db_koba_pay
 ```
 
 Règles de format :
 
 - Une ligne `CLE=valeur`, sans guillemets, sans espaces autour du `=`, sans `export`.
-- Le profil s'écrit avec la clé Spring `spring.profiles.active`, **pas** `SPRING_PROFILES_ACTIVE` (cette dernière n'est prise en compte que comme vraie variable d'environnement du système).
+- Le profil s'écrit **deux fois, avec la même valeur** : `SPRING_PROFILES_ACTIVE` (lu par Docker Compose) et `spring.profiles.active` (lu par Spring en lancement local). Si tu n'en changes qu'une, les deux modes ne démarrent pas avec le même profil.
 - **Pas de valeur vide** : `JWT_SECRET=` définit la propriété à vide et écrase la valeur par défaut du profil `dev`, ce qui fait échouer le démarrage. Remplis la ligne ou commente-la.
-- Une variable définie ailleurs (configuration IntelliJ, `-Dspring.profiles.active`, variable système) est prioritaire sur le `.env`.
+- Une variable définie ailleurs (configuration IntelliJ, `-Dspring.profiles.active`, variable système, variable déjà définie dans le terminal) est prioritaire sur le `.env`.
 
 > Le fichier `.env` ne doit **jamais** être versionné (ajoute-le au `.gitignore`). Seul `.env.example` est commité.
 
@@ -180,32 +209,52 @@ Exemple de contenu :
 
 ```json
 {
-  "apiUrl": "http://localhost:8082/api/v1"
+  "apiUrl": "http://localhost:8080/api/v1"
 }
 ```
 
 > Adapte le nom et l'emplacement du fichier à ton projet (par exemple `public/config.json`).
 
+### Ports
+
+Les ports sont les mêmes quel que soit le profil :
+
+| Service       | Port (machine) | Remarque                                                          |
+| ------------- | -------------- | ----------------------------------------------------------------- |
+| API           | 8080           | Fixé dans `application.yaml`, identique en `dev` et en `prod`     |
+| Front Angular | 4200           |                                                                   |
+| PostgreSQL    | 5432           | Modifiable avec `POSTGRES_PORT` si ce port est déjà pris          |
+| Adminer       | 8081           | Pas 8080, déjà utilisé par l'API (modifiable avec `ADMINER_PORT`) |
+
 ### Profils Spring
 
-Le profil est **obligatoire** : il n'y a plus de valeur par défaut. Sans profil, l'API refuse de démarrer, ce qui évite de tourner en prod avec la configuration de dev.
+Le profil est **obligatoire** : il n'y a plus de valeur par défaut côté Spring. Sans profil, l'API refuse de démarrer, ce qui évite de tourner en prod avec la configuration de dev. (Côté Docker Compose, la valeur par défaut est `dev` si `SPRING_PROFILES_ACTIVE` n'est pas trouvée, d'où l'importance de `--env-file .env`.)
 
-| Fichier                  | Rôle                                                                 |
-| ------------------------ | -------------------------------------------------------------------- |
-| `application.yaml`       | Socle commun, **aucune valeur par défaut sensible**                  |
-| `application-dev.yaml`   | Confort local : valeurs par défaut, SQL affiché, Swagger, logs       |
-| `application-prod.yaml`  | Strict : tout vient des variables d'environnement                    |
+| Fichier                 | Rôle                                                           |
+| ----------------------- | -------------------------------------------------------------- |
+| `application.yaml`      | Socle commun, **aucune valeur par défaut sensible**            |
+| `application-dev.yaml`  | Confort local : valeurs par défaut, SQL affiché, Swagger, logs |
+| `application-prod.yaml` | Strict : tout vient des variables d'environnement              |
 
-| Profil | Usage               | Particularités                                                                                                                                                                      |
-| ------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dev`  | Développement local | Port 8082, `ddl-auto: update`, SQL affiché, Swagger UI actif, identifiants BDD, secret JWT et CORS par défaut (**local uniquement**), logs de sécurité en `DEBUG`                   |
-| `prod` | Déploiement         | Port `${PORT:8080}`, `ddl-auto: validate`, aucun SQL affiché, Swagger/OpenAPI **désactivés**, `OpenApiConfig` non chargé, aucune valeur par défaut (variables obligatoires ci-dessous) |
+| Profil | Usage               | Particularités                                                                                                                                                                                |
+| ------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`  | Développement local | Port 8080, `ddl-auto: update`, SQL affiché, Swagger UI actif, identifiants BDD, secret JWT et CORS par défaut (**local uniquement**), logs de sécurité en `DEBUG`                             |
+| `prod` | Déploiement         | Port 8080 (comme en `dev`), `ddl-auto: validate`, aucun SQL affiché, Swagger/OpenAPI **désactivés**, `OpenApiConfig` non chargé, aucune valeur par défaut (variables obligatoires ci-dessous) |
 
-**Variables obligatoires en `prod`** : `DB_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`.
+**Variables obligatoires en `prod`** : `DB_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`. Avec Docker Compose, `DB_URL` n'est pas à fournir : le compose passe l'URL de la base (`postgres:5432`) lui-même.
 
 #### Passer de dev à prod
 
-- **En local** : change uniquement la ligne `spring.profiles.active=dev` en `prod` dans le `.env`, et renseigne les variables obligatoires ci-dessus. Au démarrage, vérifie la ligne de log `The following 1 profile is active: "prod"`.
+- **En local (IDE / mvn)** : change `spring.profiles.active=dev` en `prod` dans le `.env`, et renseigne les variables obligatoires ci-dessus. Au démarrage, vérifie la ligne de log `The following 1 profile is active: "prod"`.
+- **Avec Docker Compose** : change `SPRING_PROFILES_ACTIVE=dev` en `prod` dans le `.env`, puis recrée le backend :
+
+  ```bash
+  docker compose --env-file .env -f docker/compose.yaml up -d --build --force-recreate backend
+  docker compose --env-file .env -f docker/compose.yaml logs backend | Select-String "profile is active"
+  ```
+
+  Le port reste 8080, le front n'a donc rien à changer. Pour tester `prod` sans modifier le `.env` : `SPRING_PROFILES_ACTIVE=prod docker compose ...` (variable du shell, prioritaire sur le `.env`).
+
 - **Sur un serveur** : pas de fichier `.env`. Définis de vraies variables d'environnement (Docker, systemd, plateforme d'hébergement), dont `SPRING_PROFILES_ACTIVE=prod`.
 - **Secret JWT de prod** : génère-en un nouveau (`openssl rand -base64 48`). La clé de `application-dev.yaml` est versionnée donc publique : ne la réutilise jamais en production.
 
@@ -215,10 +264,10 @@ Tout ce qui ne doit pas exister en production est annoté `@Profile("dev")` (par
 
 #### Schéma de base de données (`ddl-auto`)
 
-| Valeur     | Usage                                                                                          |
-| ---------- | ---------------------------------------------------------------------------------------------- |
+| Valeur     | Usage                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------ |
 | `update`   | **Dev uniquement.** Crée et complète les tables, mais ne gère pas les renommages ni suppressions |
-| `validate` | **Prod.** Vérifie que le schéma correspond aux entités sans rien modifier                      |
+| `validate` | **Prod.** Vérifie que le schéma correspond aux entités sans rien modifier                        |
 
 > En `prod`, `validate` échoue si une table attendue manque (par exemple `refresh_tokens`). Pour tester la prod en local, lance d'abord une fois en `dev` pour créer le schéma. Pour un vrai déploiement, prévois des migrations versionnées (Flyway).
 
@@ -226,6 +275,7 @@ Tout ce qui ne doit pas exister en production est annoté `@Profile("dev")` (par
 
 | Propriété                                | Valeur          | Rôle                                                          |
 | ---------------------------------------- | --------------- | ------------------------------------------------------------- |
+| `server.port`                            | `8080`          | Port de l'API (identique en `dev` et en `prod`)               |
 | `app.jwt.secret`                         | `${JWT_SECRET}` | Clé de signature des JWT                                      |
 | `app.jwt.expiration`                     | `1h`            | Durée de vie de l'`accessToken`                               |
 | `app.jwt.issuer`                         | `koba-pay`      | Émetteur écrit dans le JWT (`iss`) et exigé à la vérification |
@@ -300,12 +350,12 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 
 ### Modèle de données
 
-| Table            | Colonnes principales                                                                                                                                                                 | Relations                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| `users`          | `id`, `last_name`, `first_name`, `phone_number` (unique), `email` (unique), `password_hash` (BCrypt), `role` (`USER` / `ADMIN`), `created_at`                                        | 1 user ↔ 1 wallet         |
-| `wallets`        | `id`, `balance` (XOF, sans décimales), `currency` (`XOF`), `user_id` (unique), `created_at`                                                                                          | 1 wallet → N transactions |
-| `transactions`   | `id`, `reference` (UUID unique), `wallet_id`, `type`, `status` (`SUCCESS` / `PENDING` / `FAILED`), `amount`, `balance_after`, `description`, `created_at`                             | N transactions → 1 wallet |
-| `refresh_tokens` | `id`, `token_hash` (SHA-256, unique), `user_id`, `family_id` (session), `expires_at`, `revoked`, `created_at`                                                                        | N tokens → 1 user         |
+| Table            | Colonnes principales                                                                                                                                      | Relations                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `users`          | `id`, `last_name`, `first_name`, `phone_number` (unique), `email` (unique), `password_hash` (BCrypt), `role` (`USER` / `ADMIN`), `created_at`             | 1 user ↔ 1 wallet         |
+| `wallets`        | `id`, `balance` (XOF, sans décimales), `currency` (`XOF`), `user_id` (unique), `created_at`                                                               | 1 wallet → N transactions |
+| `transactions`   | `id`, `reference` (UUID unique), `wallet_id`, `type`, `status` (`SUCCESS` / `PENDING` / `FAILED`), `amount`, `balance_after`, `description`, `created_at` | N transactions → 1 wallet |
+| `refresh_tokens` | `id`, `token_hash` (SHA-256, unique), `user_id`, `family_id` (session), `expires_at`, `revoked`, `created_at`                                             | N tokens → 1 user         |
 
 ---
 
@@ -339,16 +389,16 @@ Flux d'une requête : `filtre JWT` → `controller` → `service` → `repositor
 
 ### Règles d'accès
 
-| Endpoint                                                                       | Accès                             |
-| ------------------------------------------------------------------------------ | --------------------------------- |
-| `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`          | Public                            |
+| Endpoint                                                                       | Accès                                            |
+| ------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`          | Public                                           |
 | Swagger (`/swagger-ui.html`, `/v3/api-docs/**`)                                | Public en `dev` uniquement (désactivé en `prod`) |
-| `GET /wallets` (liste de tous les portefeuilles)                               | `ADMIN`                           |
-| `GET /wallets/{id}`, `/balance`, `/transactions`, `POST /deposit`, `/withdraw` | Propriétaire du portefeuille      |
-| `GET /wallets/by-user/{userId}`                                                | `ADMIN` ou l'utilisateur concerné |
-| `POST /transfers`                                                              | Utilisateur authentifié           |
-| Annulation d'un transfert                                                      | `ADMIN`                           |
-| Tout le reste                                                                  | Utilisateur authentifié           |
+| `GET /wallets` (liste de tous les portefeuilles)                               | `ADMIN`                                          |
+| `GET /wallets/{id}`, `/balance`, `/transactions`, `POST /deposit`, `/withdraw` | Propriétaire du portefeuille                     |
+| `GET /wallets/by-user/{userId}`                                                | `ADMIN` ou l'utilisateur concerné                |
+| `POST /transfers`                                                              | Utilisateur authentifié                          |
+| Annulation d'un transfert                                                      | `ADMIN`                                          |
+| Tout le reste                                                                  | Utilisateur authentifié                          |
 
 ---
 
@@ -425,17 +475,17 @@ Application **Angular** avec **TailwindCSS**, construite selon les bonnes pratiq
 
 ### Écrans
 
-| Espace | Écran                      | Rôle                                                       |
-| ------ | -------------------------- | ---------------------------------------------------------- |
-| Public | Connexion                  | Se connecter par téléphone ou email                        |
-| Public | Inscription                | Créer un compte                                            |
-| Client | Mon portefeuille (accueil) | Voir le solde et les infos du portefeuille                 |
-| Client | Opérations                 | Dépôt et retrait                                           |
-| Client | Transfert                  | Envoyer de l'argent à un autre utilisateur                 |
-| Client | Mes transactions           | Historique personnel                                       |
-| Admin  | Tableau de bord            | Vue d'ensemble                                             |
-| Admin  | Utilisateurs               | Lister et rechercher les utilisateurs                      |
-| Admin  | Transactions               | Lister, filtrer et **annuler un transfert**                |
+| Espace | Écran                      | Rôle                                        |
+| ------ | -------------------------- | ------------------------------------------- |
+| Public | Connexion                  | Se connecter par téléphone ou email         |
+| Public | Inscription                | Créer un compte                             |
+| Client | Mon portefeuille (accueil) | Voir le solde et les infos du portefeuille  |
+| Client | Opérations                 | Dépôt et retrait                            |
+| Client | Transfert                  | Envoyer de l'argent à un autre utilisateur  |
+| Client | Mes transactions           | Historique personnel                        |
+| Admin  | Tableau de bord            | Vue d'ensemble                              |
+| Admin  | Utilisateurs               | Lister et rechercher les utilisateurs       |
+| Admin  | Transactions               | Lister, filtrer et **annuler un transfert** |
 
 ### Principes du code
 
@@ -450,30 +500,59 @@ Application **Angular** avec **TailwindCSS**, construite selon les bonnes pratiq
 
 ## Lancement pas à pas
 
-1. Démarrer PostgreSQL et Adminer :
+Toutes les commandes Docker Compose se lancent **depuis la racine du projet**, avec `--env-file .env -f docker/compose.yaml` (voir [Organisation du dépôt](#organisation-du-dépôt)).
+
+Il y a deux façons de lancer le projet.
+
+### Option A : tout dans Docker (base de données, API et front)
+
+1. Vérifier le `.env` : `SPRING_PROFILES_ACTIVE`, les identifiants PostgreSQL et `JWT_SECRET` (obligatoire avec Docker Compose).
+
+2. Construire et démarrer les quatre services :
 
    ```bash
-   docker compose up -d
+   docker compose --env-file .env -f docker/compose.yaml up -d --build
    ```
 
-   Au premier démarrage, l'initialisation de la base peut prendre un peu de temps. Vérifie que le conteneur est `healthy` :
+3. Suivre l'état des conteneurs :
 
    ```bash
-   docker compose ps
+   docker compose --env-file .env -f docker/compose.yaml ps
    ```
 
-2. Vérifier que `spring.profiles.active=dev` est bien défini dans le `.env`, puis démarrer l'API (depuis `backend/`, avec le JDK 21 actif) :
+   Le backend passe de `starting` à `healthy` quand l'endpoint Actuator `/actuator/health/readiness` répond. Le premier démarrage peut prendre jusqu'à 2 minutes. Le front ne démarre qu'une fois le backend `healthy`.
+
+4. Contrôler le profil réellement actif dans le conteneur :
+
+   ```bash
+   docker compose --env-file .env -f docker/compose.yaml logs backend | Select-String "profile is active"
+   ```
+
+5. Ouvrir http://localhost:4200, créer un compte, puis tester dépôt, retrait et transfert. En profil `dev`, Swagger UI est sur http://localhost:8080/swagger-ui.html.
+
+### Option B : développement local (base dans Docker, API et front en local)
+
+1. Démarrer uniquement PostgreSQL et Adminer :
+
+   ```bash
+   docker compose --env-file .env -f docker/compose.yaml up -d postgres adminer
+   docker compose --env-file .env -f docker/compose.yaml ps
+   ```
+
+   Vérifie que PostgreSQL est `healthy`. Ne démarre pas les services `backend` et `frontend` du compose en même temps que ton API et ton `ng serve` locaux : ils utiliseraient les mêmes ports (8080 et 4200).
+
+2. Vérifier que les deux lignes de profil du `.env` valent `dev`, puis démarrer l'API (depuis `backend/`, avec le JDK 21 actif) :
 
    ```bash
    ./mvnw spring-boot:run          # Linux / macOS
    .\mvnw.cmd spring-boot:run      # Windows (PowerShell)
    ```
 
-   Dans le log, contrôle la ligne `The following 1 profile is active: "dev"` et le port 8082.
+   Dans le log, contrôle la ligne `The following 1 profile is active: "dev"` et le port 8080.
 
-3. Vérifier les tables : ouvrir Adminer et contrôler la présence de `users`, `wallets`, `transactions` et `refresh_tokens`.
+3. Vérifier les tables : ouvrir Adminer (http://localhost:8081) et contrôler la présence de `users`, `wallets`, `transactions` et `refresh_tokens`.
 
-4. Ouvrir Swagger UI (profil `dev` uniquement) : http://localhost:8082/swagger-ui.html. Pour tester les routes protégées : appeler `/auth/login`, copier l'`accessToken`, puis cliquer sur **Authorize**.
+4. Ouvrir Swagger UI (profil `dev` uniquement) : http://localhost:8080/swagger-ui.html. Pour tester les routes protégées : appeler `/auth/login`, copier l'`accessToken`, puis cliquer sur **Authorize**.
 
 5. Démarrer le front Angular (dossier du front) :
 
@@ -502,11 +581,11 @@ Depuis `backend/`, avec le JDK 21 actif :
 
 Les rapports détaillés sont dans `target/surefire-reports/`.
 
-| Type                                               | Exemples                                                              | Ce qui est vérifié                                            |
-| -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Unitaires (Mockito, sans Spring)                   | `AuthServiceImplTest`, `RefreshTokenServiceTest`, `WalletServiceImplTest` | Logique métier, dépendances simulées                      |
-| Couche web (`@WebMvcTest`)                         | `AuthControllerTest`, `WalletControllerTest`                          | Validation, codes HTTP, format JSON                           |
-| Sécurité (`@WebMvcTest` + vraie chaîne de filtres) | `WalletControllerSecurityTest`                                        | 401 sans jeton, 403 sur le portefeuille d'autrui, accès admin |
+| Type                                               | Exemples                                                                  | Ce qui est vérifié                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Unitaires (Mockito, sans Spring)                   | `AuthServiceImplTest`, `RefreshTokenServiceTest`, `WalletServiceImplTest` | Logique métier, dépendances simulées                          |
+| Couche web (`@WebMvcTest`)                         | `AuthControllerTest`, `WalletControllerTest`                              | Validation, codes HTTP, format JSON                           |
+| Sécurité (`@WebMvcTest` + vraie chaîne de filtres) | `WalletControllerSecurityTest`                                            | 401 sans jeton, 403 sur le portefeuille d'autrui, accès admin |
 
 ### Frontend
 
@@ -518,26 +597,27 @@ ng test
 
 Chaque fichier `.spec.ts` se trouve **à côté du composant** qu'il teste (même dossier que le `.ts` et le `.html`).
 
-| Zone testée        | Pages / services concernés                                  |
-| ------------------ | ----------------------------------------------------------- |
-| Client             | Mon portefeuille, opérations (dépôt, retrait), Mes transactions |
-| Administration     | Utilisateurs, transactions, tableau de bord                 |
-| Authentification   | Formulaires de connexion et d'inscription                   |
+| Zone testée      | Pages / services concernés                                      |
+| ---------------- | --------------------------------------------------------------- |
+| Client           | Mon portefeuille, opérations (dépôt, retrait), Mes transactions |
+| Administration   | Utilisateurs, transactions, tableau de bord                     |
+| Authentification | Formulaires de connexion et d'inscription                       |
 
 ---
 
-## URLs
+## URLs utiles
 
-| Service       | URL                                   |
-| ------------- | ------------------------------------- |
-| API           | http://localhost:8082                 |
-| Swagger UI    | http://localhost:8082/swagger-ui.html |
-| OpenAPI JSON  | http://localhost:8082/v3/api-docs     |
-| Adminer       | http://localhost:8081                 |
-| PostgreSQL    | `localhost:5433`                      |
-| Front Angular | http://localhost:4200                 |
+| Service          | URL                                             |
+| ---------------- | ----------------------------------------------- |
+| API              | http://localhost:8080                           |
+| Swagger UI       | http://localhost:8080/swagger-ui.html           |
+| OpenAPI JSON     | http://localhost:8080/v3/api-docs               |
+| Santé (Actuator) | http://localhost:8080/actuator/health/readiness |
+| Adminer          | http://localhost:8081                           |
+| PostgreSQL       | `localhost:5432`                                |
+| Front Angular    | http://localhost:4200                           |
 
-> Swagger UI et OpenAPI JSON ne sont disponibles qu'en profil `dev`. En `prod`, le port est `${PORT:8080}`.
+> Swagger UI et OpenAPI JSON ne sont disponibles qu'en profil `dev`. Le port de l'API est 8080 en `dev` comme en `prod`.
 
 Connexion Adminer : système `PostgreSQL`, serveur `postgres`, utilisateur et mot de passe du `.env`, base `db_koba_pay`.
 
@@ -545,9 +625,9 @@ Connexion Adminer : système `PostgreSQL`, serveur `postgres`, utilisateur et mo
 
 ## Critères de fin de S3 (démo)
 
-- `docker compose up -d` : PostgreSQL `healthy`.
-- L'API démarre sans erreur en profil `dev` sur le port 8082 et Swagger UI affiche tous les endpoints.
-- `ng serve` : le front démarre sur le port 4200.
+- `docker compose --env-file .env -f docker/compose.yaml up -d` : PostgreSQL `healthy`, puis backend `healthy`.
+- L'API démarre sans erreur en profil `dev` sur le port 8080 et Swagger UI affiche tous les endpoints.
+- Le front démarre sur le port 4200 (`ng serve` ou conteneur Docker).
 - Inscription, connexion et déconnexion fonctionnent depuis le front.
 - Le dashboard affiche le solde ; dépôt, retrait et transfert mettent le solde à jour.
 - Un retrait ou un transfert supérieur au solde affiche une alerte « solde insuffisant ».
@@ -560,6 +640,12 @@ Connexion Adminer : système `PostgreSQL`, serveur `postgres`, utilisateur et mo
 ## Arrêt
 
 ```bash
+
+# le compose à la racine
 docker compose down        # arrête les conteneurs (données conservées)
 docker compose down -v     # arrête et supprime aussi les données
+
+# le compose dans docker/
+docker compose --env-file .env -f docker/compose.yaml down        # arrête les conteneurs (données conservées)
+docker compose --env-file .env -f docker/compose.yaml down -v     # arrête et supprime aussi les données
 ```
