@@ -141,6 +141,8 @@ Copie `.env.example` en `.env` **à la racine du projet**. Ce fichier est lu par
 ```dotenv
 # Profil Spring : OBLIGATOIRE ("dev" ou "prod")
 spring.profiles.active=dev
+# Lu par Docker Compose (conteneur)
+SPRING_PROFILES_ACTIVE=dev
 
 # --- Base de données (docker-compose + profil dev) ---
 POSTGRES_DB=db_koba_pay

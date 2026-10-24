@@ -11,7 +11,7 @@ RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 # Copy the sources and build (tests are run separately, not at image build time)
 COPY src/ src/
 RUN ./mvnw -B -q clean package -DskipTests \
-    && cp target/*.jar /workspace/app.jar
+  && cp target/*.jar /workspace/app.jar
 
 # ---------- Stage 2 : minimal runtime image ----------
 FROM eclipse-temurin:25-jre-alpine
@@ -28,8 +28,9 @@ EXPOSE 8082
 # Container-aware JVM memory settings
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError"
 
-# Swagger's OpenAPI endpoint is public, so it is a safe readiness probe
-HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=10 \
-  CMD wget -qO- http://localhost:8082/v3/api-docs > /dev/null || exit 1
+# Readiness probe via Actuator: UP only once the app (and the DB, if included
+# in the readiness group) is ready to serve traffic
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=15 \
+  CMD wget -qO- http://127.0.0.1:${SERVER_PORT:-8082}/actuator/health/readiness > /dev/null || exit 1
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
