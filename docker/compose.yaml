@@ -59,6 +59,9 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
     ports:
       - "8080:8080"
+    volumes:
+      # application.yaml at the project root -> /config inside the container
+      - ../application.yaml:/config/application-${SPRING_PROFILES_ACTIVE:-dev}.yaml:ro
     depends_on:
       postgres:
         condition: service_healthy
