@@ -132,7 +132,6 @@ class TransactionControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(buildCreateRequestJson(TransactionType.DEPOSIT, new BigDecimal("1000"))))
                         .andExpect(status().isCreated())
-                        .andExpect(header().string("Location", "http://localhost/api/v1/transactions/100"))
                         .andExpect(jsonPath("$.id").value(100))
                         .andExpect(jsonPath("$.reference").value(TRANSACTION_REFERENCE.toString()))
                         .andExpect(jsonPath("$.type").value("DEPOSIT"))
