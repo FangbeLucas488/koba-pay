@@ -105,7 +105,7 @@ describe('AdminTransactions UI', () => {
     httpController.verify();
   });
 
-  it('affiche le tableau, les montants, les liens et l’action d’annulation autorisée', async () => {
+  it('displays the table, amounts, links and the allowed reversal action', async () => {
     openPage();
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
       'Chargement des transactions',
@@ -182,7 +182,7 @@ describe('AdminTransactions UI', () => {
     expect(fixture.nativeElement.querySelector('tbody')?.textContent).toContain('dep-page-2');
   });
 
-  it('combine le filtre et la recherche sans requête avant la fin du debounce', async () => {
+  it('combines the filter and the search without sending a request before the debounce ends', async () => {
     openPage();
     await answer([buildTransaction()]);
 
@@ -222,7 +222,7 @@ describe('AdminTransactions UI', () => {
     );
   });
 
-  it('présente une erreur récupérable et réaffiche les transactions après relance', async () => {
+  it('shows a recoverable error and redisplays the transactions after a retry', async () => {
     openPage();
     httpController
       .expectOne((request) => request.url === TRANSACTIONS_URL)
@@ -242,7 +242,7 @@ describe('AdminTransactions UI', () => {
     );
   });
 
-  it('annule la suppression sans effet, puis confirme et actualise la liste', async () => {
+  it('cancels the deletion with no effect, then confirms it and refreshes the list', async () => {
     openPage();
     await answer([buildTransaction({ id: 77, reference: 'ref-delete' })]);
 

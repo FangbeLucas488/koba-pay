@@ -99,7 +99,7 @@ describe('AdminUsers UI', () => {
 
   afterEach(() => httpController.verify());
 
-  it('affiche le chargement puis les utilisateurs, rôles, téléphones et soldes', async () => {
+  it('displays the loading state, then the users, roles, phone numbers and balances', async () => {
     openPage();
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
       'Chargement des utilisateurs',
@@ -150,7 +150,7 @@ describe('AdminUsers UI', () => {
     ).toBe('/admin/users/1');
   });
 
-  it('applique le rôle et la recherche saisie avant d’afficher l’état vide', async () => {
+  it('applies the role and the typed search before displaying the empty state', async () => {
     openPage();
     await answerInitial([buildUser()], []);
 
@@ -187,7 +187,7 @@ describe('AdminUsers UI', () => {
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
   });
 
-  it('charge la page suivante depuis les contrôles de pagination', async () => {
+  it('loads the next page from the pagination controls', async () => {
     openPage();
     await answerInitial([buildUser()], [], 17);
 
@@ -209,7 +209,7 @@ describe('AdminUsers UI', () => {
     );
   });
 
-  it('affiche une erreur de chargement puis récupère la liste avec le bouton de relance', async () => {
+  it('shows a loading error, then recovers the list with the retry button', async () => {
     openPage();
     httpController
       .expectOne((request) => request.url === USERS_URL)
@@ -231,7 +231,7 @@ describe('AdminUsers UI', () => {
     expect(fixture.nativeElement.querySelector('tbody')?.textContent).toContain('awa@example.com');
   });
 
-  it('annule une suppression puis, après confirmation, retire la ligne de la liste', async () => {
+  it('cancels a deletion, then, after confirmation, removes the row from the list', async () => {
     openPage();
     await answerInitial([buildUser({ id: 77 })], [{ userId: 77, balance: 1_000 }]);
 
@@ -279,7 +279,7 @@ describe('AdminUsers UI', () => {
     expect(fixture.nativeElement.querySelector('tbody tr')).toBeNull();
   });
 
-  it('garde l’utilisateur visible et annonce l’échec de la suppression', async () => {
+  it('keeps the user visible and announces the deletion failure', async () => {
     deleteUser.mockReturnValue(throwError(() => new Error('Backend down')));
     openPage();
     await answerInitial([buildUser({ id: 77 })], []);
