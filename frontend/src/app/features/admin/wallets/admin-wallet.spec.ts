@@ -65,7 +65,7 @@ describe('AdminWallets UI', () => {
 
   afterEach(() => httpController.verify());
 
-  it('affiche le chargement puis les portefeuilles, leur propriétaire et leur solde', async () => {
+  it('displays the loading state, then the wallets, their owner and their balance', async () => {
     openPage();
 
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
@@ -94,7 +94,7 @@ describe('AdminWallets UI', () => {
     expect(getUserById).toHaveBeenCalledTimes(1);
   });
 
-  it('affiche l’erreur récupérable puis l’état vide après une relance réussie', async () => {
+  it('shows the recoverable error, then the empty state after a successful retry', async () => {
     openPage();
     httpController
       .expectOne((request) => request.url === WALLETS_URL)
@@ -114,7 +114,7 @@ describe('AdminWallets UI', () => {
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
   });
 
-  it('charge la page suivante depuis le bouton de pagination', async () => {
+  it('loads the next page from the pagination button', async () => {
     openPage();
     httpController
       .expectOne((request) => request.url === WALLETS_URL)

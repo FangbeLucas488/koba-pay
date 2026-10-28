@@ -109,7 +109,7 @@ describe('AdminDashboard UI', () => {
     vi.useRealTimers();
   });
 
-  it('attend les trois réponses puis affiche les indicateurs, liens et données récentes', async () => {
+  it('waits for all three responses, then displays the indicators, links and recent data', async () => {
     openDashboard();
 
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
@@ -181,7 +181,7 @@ describe('AdminDashboard UI', () => {
     expect(yesterdayBars.map((bar) => bar.style.height)).toEqual(['45px', '0px']);
   });
 
-  it('signale une erreur et recharge les trois ressources depuis le bouton de relance', async () => {
+  it('shows an error and reloads all three resources from the retry button', async () => {
     openDashboard();
     expectRequest(WALLETS_URL).flush({}, { status: 503, statusText: 'Service Unavailable' });
     expectRequest(USERS_URL).flush(buildPage([]));
